@@ -1,0 +1,35 @@
+name: Expand uploaded VANGUARD MD project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Vanguard_MD_GitHub_Upload.zip'
+      - '.github/workflows/unpack-project.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  expand:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Upload VANGUARD MD project archive')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Expand project files
+        run: |
+          test -f Vanguard_MD_GitHub_Upload.zip
+          rm -f .env
+          unzip -oq Vanguard_MD_GitHub_Upload.zip -d .
+          rm -f Vanguard_MD_GitHub_Upload.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Import complete VANGUARD MD project"
+            git push
+          fi
