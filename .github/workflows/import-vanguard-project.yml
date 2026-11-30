@@ -2,10 +2,8 @@ name: Import full VANGUARD MD project
 
 on:
   push:
-    branches: [main]
     paths:
-      - 'Vanguard LATEST.zip'
-      - '.github/workflows/import-vanguard-project.yml'
+      - "Vanguard LATEST.zip"
   workflow_dispatch:
 
 permissions:
@@ -20,24 +18,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extract all files preserving their original contents
+      - name: Extract every file from the uploaded archive
         shell: bash
         run: |
           set -euo pipefail
           test -f "Vanguard LATEST.zip"
-          mkdir -p /tmp/vanguard-import
-          unzip -oq "Vanguard LATEST.zip" -d /tmp/vanguard-import
-          if [ -d /tmp/vanguard-import/blessboydach-main ]; then
-            cp -a /tmp/vanguard-import/blessboydach-main/. .
+          mkdir -p /tmp/vanguard-source
+          unzip -oq "Vanguard LATEST.zip" -d /tmp/vanguard-source
+          if [ -d /tmp/vanguard-source/blessboydach-main ]; then
+            cp -a /tmp/vanguard-source/blessboydach-main/. .
           else
-            cp -a /tmp/vanguard-import/. .
+            cp -a /tmp/vanguard-source/. .
+          fi
+          rm -f "Vanguard LATEST.zip"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted project changes to commit."
+            exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "All project files are already committed."
-          else
-            git commit -m "Import all VANGUARD MD files and folders"
-            git push
-          fi
+          git commit -m "Import complete VANGUARD MD source"
+          git push
