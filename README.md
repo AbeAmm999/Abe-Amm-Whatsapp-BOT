@@ -10,7 +10,7 @@ The complete prepared source package is available as **Abe-Amm-Whatsapp-BOT.zip*
 
 ## Owner configuration
 
-- Owner WhatsApp ID: `6738999443@s.whatsapp.net`
+- Owner WhatsApp ID: `6738***443@s.whatsapp.net`
 - Keep this repository private. Do not publish owner identifiers, session files, credentials, API keys, or environment files.
 
 ## Setup
