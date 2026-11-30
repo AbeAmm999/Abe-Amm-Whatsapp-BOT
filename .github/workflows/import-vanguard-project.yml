@@ -1,0 +1,36 @@
+name: Import full VANGUARD MD project
+
+on:
+  push:
+    paths:
+      - "Vanguard-LATEST-Full-Original.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract every file from the uploaded archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vanguard-source
+          unzip -oq "Vanguard-LATEST-Full-Original.zip" -d /tmp/vanguard-source
+          cp -a /tmp/vanguard-source/. .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted project changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import complete VANGUARD MD source"
+          git push
