@@ -35,7 +35,7 @@ module.exports = async e => {
     return j("❌ Multi-session mode is *SELF*. Only the master owner can add bots.");
   }
   const r = (i[0] || "").replace(/[^0-9]/g, "");
-  if (!r || r.length < 9) {
+  if (!r) {
     return j("❌ Please provide a phone number, e.g. .connect2 254712345678");
   }
   let s = i[1]?.trim();
