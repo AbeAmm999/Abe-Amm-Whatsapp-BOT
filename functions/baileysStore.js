@@ -180,8 +180,10 @@ async function buildAllStores(bn, bo) {
       saveGroupStore(bo, br, bs.participants || []);
     }
     console.log("[BaileysStore] Built stores for " + bq.length + " groups");
+    return bp;
   } catch (bt) {
     console.error("[BaileysStore] buildAllStores error:", bt.message);
+    return null;
   }
 }
 module.exports = {
