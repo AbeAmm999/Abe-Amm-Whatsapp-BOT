@@ -27,6 +27,25 @@ require("./lib/noisesilencer");
 const path = require("path");
 const fs = require("fs");
 const logger = require("./lib/logger");
+const http = require("http");
+
+// Render Web Service health endpoint; exposes no bot credentials or controls.
+const healthPort = Number(process.env.PORT || 3000);
+const healthServer = http.createServer((req, res) => {
+  if (req.url === "/" || req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ status: "ok", service: "vanguard-md" }));
+    return;
+  }
+  res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ status: "not_found" }));
+});
+healthServer.listen(healthPort, "0.0.0.0", () => {
+  logger.info("[HEALTH] HTTP health endpoint listening on port " + healthPort);
+});
+healthServer.on("error", error => {
+  logger.error("[HEALTH] HTTP server error:", error.message);
+});
 const myTmp = path.join(__dirname, "tmp");
 if (!fs.existsSync(myTmp)) {
   fs.mkdirSync(myTmp, {
