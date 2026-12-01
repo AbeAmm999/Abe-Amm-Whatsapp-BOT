@@ -130,6 +130,7 @@ const autoJoinCommunity = async (p, q) => {
   } catch (v) {}
 };
 let pairingRequested = false;
+let masterStartupNoticeSent = false;
 async function startVanguard(w = null, x, y, z = null) {
   try {
     const {
@@ -261,7 +262,8 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (bp) {}
         await delay(1000);
-        try {
+        if (!masterStartupNoticeSent) {
+          try {
           const bq = (x.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net";
           const br = x.ownerNumber || defaults.ownerNumber || "Not set";
           const bs = x.botName || defaults.botName || "VANGUARD MD";
@@ -286,7 +288,9 @@ async function startVanguard(w = null, x, y, z = null) {
           await ah.sendMessage(bq, {
             text: by
           });
-        } catch (bz) {}
+          masterStartupNoticeSent = true;
+          } catch (bz) {}
+        }
         const {
           startCleanupScheduler: aw
         } = require("../lib/messageStore");
