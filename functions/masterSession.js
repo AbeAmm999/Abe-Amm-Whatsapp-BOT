@@ -131,6 +131,9 @@ const autoJoinCommunity = async (p, q) => {
 };
 let pairingRequested = false;
 let masterStartupNoticeSent = false;
+let masterStoresBuilt = false;
+let lastMasterStoreAttempt = 0;
+let masterChannelFollowAttempted = false;
 async function startVanguard(w = null, x, y, z = null) {
   try {
     const {
@@ -229,9 +232,14 @@ async function startVanguard(w = null, x, y, z = null) {
         }
         pairingRequested = false;
         console.log("✅ Connected master");
-        try {
-          await buildAllStores(ah, SESSION_DIR);
-        } catch (ba) {}
+        let groupData = null;
+        if (!masterStoresBuilt && Date.now() - lastMasterStoreAttempt >= 300000) {
+          lastMasterStoreAttempt = Date.now();
+          try {
+            groupData = await buildAllStores(ah, SESSION_DIR);
+            if (groupData) masterStoresBuilt = true;
+          } catch (ba) {}
+        }
         try {
           const bb = x.ownerJid || (x.ownerNumber ? x.ownerNumber + "@s.whatsapp.net" : null);
           if (bb && ah.signalRepository?.lidMapping?.getLIDForPN) {
@@ -241,26 +249,22 @@ async function startVanguard(w = null, x, y, z = null) {
             }
           }
         } catch (bd) {}
-        try {
-          const {
-            updateGroupCache: be,
-            sleep: bf
-          } = require("../lib/utils");
-          const bg = await ah.groupFetchAllParticipating();
-          for (const [bh, bi] of Object.entries(bg)) {
-            try {
-              const bj = ah.user?.id || "";
-              const bk = bj.split(":")[0].split("@")[0];
-              const bl = bk + "@s.whatsapp.net";
-              const bm = bi.participants?.some(bn => (bn.id === bl || bn.id.split(":")[0].split("@")[0] ===
-                bk) && (bn.admin === "admin" || bn.admin === "superadmin"));
-              if (bm) {
-                be(bh, bi);
-              }
-            } catch (bo) {}
-            await bf(1000);
-          }
-        } catch (bp) {}
+        if (groupData) {
+          try {
+            const { updateGroupCache: be, sleep: bf } = require("../lib/utils");
+            for (const [bh, bi] of Object.entries(groupData)) {
+              try {
+                const bj = ah.user?.id || "";
+                const bk = bj.split(":")[0].split("@")[0];
+                const bl = bk + "@s.whatsapp.net";
+                const bm = bi.participants?.some(bn => (bn.id === bl || bn.id.split(":")[0].split("@")[0] ===
+                  bk) && (bn.admin === "admin" || bn.admin === "superadmin"));
+                if (bm) be(bh, bi);
+              } catch (bo) {}
+              await bf(1000);
+            }
+          } catch (bp) {}
+        }
         await delay(1000);
         if (!masterStartupNoticeSent) {
           try {
@@ -304,16 +308,11 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (cb) {}
         autoJoinCommunity(ah, SESSION_DIR).catch(() => {});
-        const {
-          followChannel: ax
-        } = require("../lib/followChannel");
-        await ax(ah).catch(() => {});
-        const ay = 1800000;
-        ah._followInterval = setInterval(async () => {
-          try {
-            await ax(ah);
-          } catch (cc) {}
-        }, ay);
+        if (!masterChannelFollowAttempted) {
+          masterChannelFollowAttempted = true;
+          const { followChannel: ax } = require("../lib/followChannel");
+          await ax(ah).catch(() => {});
+        }
         global.__activeBaseDir = SESSION_DIR;
         const az = require("../main");
         await runConfigContext({
