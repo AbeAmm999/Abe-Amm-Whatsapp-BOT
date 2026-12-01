@@ -331,6 +331,10 @@ async function startVanguard(w = null, x, y, z = null) {
         });
       }
       if (aq === "close") {
+        const closeError = ar?.error;
+        const closeCode = closeError?.output?.statusCode ?? closeError?.statusCode ?? "unknown";
+        const closeMessage = closeError?.message || "No disconnect message supplied";
+        logger.warn("[MASTER] WhatsApp connection closed | code=" + closeCode + " | reason=" + closeMessage);
         if (reconnectScheduled) {
           return;
         }
