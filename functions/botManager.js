@@ -38,6 +38,7 @@ class BotManager {
       });
     }
     this.bots = new Map();
+    this.startupNotified = new Set();
     this.watcher = null;
   }
   getModeFilePath() {
@@ -413,7 +414,10 @@ class BotManager {
             }
           }
         } catch (cs) {}
-        await this._sendStartupMessage(cj, cd, ce);
+        if (!this.startupNotified.has(bt)) {
+          await this._sendStartupMessage(cj, cd, ce);
+          this.startupNotified.add(bt);
+        }
         this.autoJoinCommunity(cj, cd).catch(() => {});
       }
       if (cm === "close") {
