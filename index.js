@@ -114,7 +114,7 @@ const commands = {};
 // and avoids hosting-panel file-list limits on a single large directory.
 function discoverCommandFiles(dir) {
   const discovered = [];
-  for ( (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) discovered.push(...discoverCommandFiles(fullPath));
     else if (entry.isFile() && entry.name.endsWith(".js")) discovered.push(fullPath);
