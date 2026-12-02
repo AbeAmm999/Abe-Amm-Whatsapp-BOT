@@ -1,6 +1,6 @@
 const {
   getStandings
-} = require("../../lib/football");
+} = require("../lib/football");
 module.exports = async a => {
   const {
     reply: b
