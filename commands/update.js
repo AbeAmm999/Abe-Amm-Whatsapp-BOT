@@ -1,83 +1,146 @@
+"use strict";
+
 const https = require("https");
-const config = require("../config");
-const defaults = require("../defaults");
-const OWNER = "blessboydach";
-const REPO = "blessboydach";
-module.exports = async a => {
-  const {
-    sock: b,
-    msg: c,
-    jid: d,
-    reply: e,
-    isSudo: f,
-    isMaster: g
-  } = a;
-  if (!g) {
-    return e("❌ *Master Bot Only:* Update is restricted to the master bot.");
-  }
-  if (!f) {
-    return e("❌ Command restricted to Owner/Sudo only!");
-  }
-  const h = config.botName || defaults.botName || "VANGUARD MD";
-  const i = await b.sendMessage(d, {
-    text: "⏳ Checking for updates..."
-  }, {
-    quoted: c
-  });
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
+const execFileAsync = promisify(execFile);
+
+const OWNER = "AbeAmm999";
+const REPO = "Abe-Amm-Whatsapp-BOT";
+const BRANCH = "main";
+const ROOT = path.resolve(__dirname, "..");
+const MARKER = path.join(ROOT, ".vanguard-update.json");
+
+// Preserve panel credentials, WhatsApp sessions, databases, user settings and installed modules.
+const PROTECTED_ROOTS = new Set([
+  ".env", ".env.local", ".env.production",
+  "config.js", "config.json", "data", "database", "databases",
+  "session", "sessions", "auth_info", "auth_info_baileys",
+  "node_modules", "assets", "logs", "tmp", "temp",
+  ".vanguard-update.json"
+]);
+
+module.exports = async function updateCommand(ctx) {
+  const { sock, msg, jid, reply, isSudo, isMaster } = ctx;
+  if (!isMaster) return reply("❌ *Master Bot Only:* Update is restricted to the master bot.");
+  if (!isSudo) return reply("❌ Command restricted to Owner/Sudo only!");
+
+  const status = await sock.sendMessage(jid, { text: "⏳ Checking GitHub for Vanguard MD updates..." }, { quoted: msg });
+  const edit = async text => sock.sendMessage(jid, { text, edit: status.key });
+
+  let workDir;
   try {
-    const j = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits");
-    if (!Array.isArray(j) || j.length === 0) {
-      throw new Error("No commits found");
-    }
-    const k = new Date(j[0].commit.author.date).getTime();
-    const l = Date.now() - process.uptime() * 1000;
-    if (l > k) {
-      return b.sendMessage(d, {
-        text: "System is up to date ✅",
-        edit: i.key
+    const latest = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits/" + BRANCH);
+    const latestSha = latest && latest.sha;
+    if (!latestSha) throw new Error("GitHub did not return the latest commit.");
+
+    let installedSha = null;
+    try { installedSha = JSON.parse(fs.readFileSync(MARKER, "utf8")).sha || null; } catch (_) {}
+
+    if (installedSha === latestSha) return edit("✅ Vanguard MD is already up to date.");
+
+    await edit("⬇️ New GitHub update found. Downloading files...");
+    workDir = fs.mkdtempSync(path.join(os.tmpdir(), "vanguard-update-"));
+    const archive = path.join(workDir, "source.tar.gz");
+    const extractDir = path.join(workDir, "source");
+    fs.mkdirSync(extractDir);
+
+    await downloadFile("https://codeload.github.com/" + OWNER + "/" + REPO + "/tar.gz/" + latestSha, archive);
+    await execFileAsync("tar", ["-xzf", archive, "-C", extractDir, "--strip-components=1"], { timeout: 120000 });
+
+    const oldPackage = readFileIfExists(path.join(ROOT, "package.json"));
+    const newPackage = readFileIfExists(path.join(extractDir, "package.json"));
+    if (!newPackage) throw new Error("Downloaded source is missing package.json.");
+
+    copyUpdatedTree(extractDir, ROOT);
+
+    if (oldPackage !== newPackage) {
+      await edit("📦 Source updated. Installing changed dependencies; this may take a few minutes...");
+      await execFileAsync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund"], {
+        cwd: ROOT,
+        timeout: 600000,
+        maxBuffer: 10 * 1024 * 1024
       });
     }
-    let m = 0;
-    for (const n of j) {
-      const o = new Date(n.commit.author.date).getTime();
-      if (o > l) {
-        m++;
-      } else {
-        break;
-      }
+
+    fs.writeFileSync(MARKER, JSON.stringify({
+      sha: latestSha,
+      updatedAt: new Date().toISOString(),
+      repository: OWNER + "/" + REPO,
+      branch: BRANCH
+    }, null, 2));
+
+    await edit("✅ Vanguard MD files updated from GitHub.\n♻️ Restarting now to load the new version...\n\nYour panel session and local configuration were preserved.");
+    setTimeout(() => process.exit(1), 3000);
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    await edit("❌ Update failed: " + message + "\n\nNo new session ID is needed. Check the panel console before trying again.");
+  } finally {
+    if (workDir) {
+      try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
     }
-    await b.sendMessage(d, {
-      text: "⚠️ " + m + " update(s) found",
-      edit: i.key
-    });
-    await e("❇️ " + h + " is restarting to apply updates...\n⏳ Please wait a few seconds.");
-    setTimeout(() => process.exit(1), 5000);
-  } catch (p) {
-    await b.sendMessage(d, {
-      text: "❌ Failed: " + p.message,
-      edit: i.key
-    });
   }
 };
-const fetchJSON = q => {
-  return new Promise((r, s) => {
-    https.get(q, {
-      headers: {
-        "User-Agent": "VanguardMD"
+
+function copyUpdatedTree(source, destination) {
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const name = entry.name;
+    if (PROTECTED_ROOTS.has(name) || name === ".git" || name === ".github") continue;
+    const src = path.join(source, name);
+    const dest = path.join(destination, name);
+    if (entry.isDirectory()) {
+      fs.mkdirSync(dest, { recursive: true });
+      copyUpdatedTree(src, dest);
+    } else if (entry.isFile()) {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+    }
+  }
+}
+
+function readFileIfExists(file) {
+  try { return fs.readFileSync(file, "utf8"); } catch (_) { return null; }
+}
+
+function fetchJSON(url) {
+  return new Promise((resolve, reject) => {
+    https.get(url, {
+      headers: { "User-Agent": "VanguardMD-Updater", "Accept": "application/vnd.github+json" }
+    }, response => {
+      if (response.statusCode !== 200) {
+        response.resume();
+        return reject(new Error("GitHub API returned HTTP " + response.statusCode + "."));
       }
-    }, t => {
-      if (t.statusCode !== 200) {
-        return s(new Error("HTTP " + t.statusCode));
-      }
-      let u = "";
-      t.on("data", v => u += v);
-      t.on("end", () => {
-        try {
-          r(JSON.parse(u));
-        } catch {
-          s(new Error("Invalid JSON"));
-        }
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", chunk => body += chunk);
+      response.on("end", () => {
+        try { resolve(JSON.parse(body)); }
+        catch (_) { reject(new Error("GitHub returned invalid JSON.")); }
       });
-    }).on("error", s);
+    }).on("error", reject);
   });
-};
+}
+
+function downloadFile(url, destination, redirects = 5) {
+  return new Promise((resolve, reject) => {
+    https.get(url, { headers: { "User-Agent": "VanguardMD-Updater" } }, response => {
+      if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
+        response.resume();
+        if (redirects <= 0) return reject(new Error("Too many GitHub download redirects."));
+        return downloadFile(response.headers.location, destination, redirects - 1).then(resolve, reject);
+      }
+      if (response.statusCode !== 200) {
+        response.resume();
+        return reject(new Error("GitHub download returned HTTP " + response.statusCode + "."));
+      }
+      const output = fs.createWriteStream(destination);
+      response.pipe(output);
+      output.on("finish", () => output.close(resolve));
+      output.on("error", reject);
+    }).on("error", reject);
+  });
+}
