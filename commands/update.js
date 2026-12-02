@@ -11,7 +11,8 @@ const execFileAsync = promisify(execFile);
 const OWNER = "AbeAmm999";
 const REPO = "Abe-Amm-Whatsapp-BOT";
 const BRANCH = "main";
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
+const RAW_GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_PAT || process.env.GH_PAT || process.env.GITHUB_ACCESS_TOKEN || "";
+const GITHUB_TOKEN = String(RAW_GITHUB_TOKEN).trim().replace(/^Bearer\s+/i, "").replace(/^["\']|["\']$/g, "");
 const ROOT = path.resolve(__dirname, "..");
 const MARKER = path.join(ROOT, ".vanguard-update.json");
 
@@ -34,7 +35,7 @@ module.exports = async function updateCommand(ctx) {
 
   let workDir;
   try {
-    if (!GITHUB_TOKEN) throw new Error("GitHub repository is private. Add a read-only GITHUB_TOKEN (or GH_TOKEN) in your panel environment, then restart the bot.");
+    if (!GITHUB_TOKEN) throw new Error("No GitHub token was found. Add a read-only token as GITHUB_TOKEN or GH_TOKEN in your panel environment, then restart the bot.");
     const latest = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits/" + BRANCH);
     const latestSha = latest && latest.sha;
     if (!latestSha) throw new Error("GitHub did not return the latest commit.");
@@ -123,8 +124,19 @@ function fetchJSON(url) {
       headers: githubHeaders(url)
     }, response => {
       if (response.statusCode !== 200) {
-        response.resume();
-        return reject(new Error("GitHub API returned HTTP " + response.statusCode + "."));
+        const code = response.statusCode;
+        let errorBody = "";
+        response.setEncoding("utf8");
+        response.on("data", chunk => errorBody += chunk);
+        response.on("end", () => {
+          let detail = "";
+          try { detail = JSON.parse(errorBody).message || ""; } catch (_) {}
+          if (code === 404) {
+            return reject(new Error("GitHub returned HTTP 404. The repository is private, and the token configured in the panel may be invalid, expired, or missing access to " + OWNER + "/" + REPO + ". Check that the panel token has read access to this repository and is stored without the word Bearer."));
+          }
+          reject(new Error("GitHub API returned HTTP " + code + (detail ? ": " + detail : "") + "."));
+        });
+        return;
       }
       let body = "";
       response.setEncoding("utf8");
