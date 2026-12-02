@@ -1,7 +1,7 @@
 const {
   downloadMediaMessage
 } = require("@whiskeysockets/baileys");
-const logger = require("../lib/logger");
+const logger = require("../../lib/logger");
 const generateBotId = () => {
   const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz0123456789";
   let b = "VANG";
