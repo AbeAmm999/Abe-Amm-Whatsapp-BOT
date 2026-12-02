@@ -105,42 +105,9 @@ console.warn = (...q) => {
   }
   originalWarn.apply(console, q);
 };
-// Find every directory named "commands" in the project, not only commands/
-// and com1/com2/com3. Each discovered commands directory is scanned recursively.
-// Runtime/dependency folders are excluded so unrelated JavaScript is never loaded.
-const ignoredScanDirectories = new Set([
-  "node_modules", ".git", ".next", ".vercel", "coverage",
-  "vendor", "tmp", "temp", "logs", "sessions", "auth_info"
-]);
-function discoverCommandRoots(dir, roots = []) {
-  if (!fs.existsSync(dir)) return roots;
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch (error) {
-    logger.warn("Command scan: cannot read directory " + dir + ": " + error.message);
-    return roots;
-  }
-
-  for (const entry of entries) {
-    if (!entry.isDirectory() || ignoredScanDirectories.has(entry.name)) continue;
-    const fullPath = path.join(dir, entry.name);
-    if (entry.name.toLowerCase() === "commands") {
-      roots.push(fullPath);
-      // The command-file scanner below handles all subfolders of this root.
-      continue;
-    }
-    discoverCommandRoots(fullPath, roots);
-  }
-  return roots;
-}
-const commandRoots = discoverCommandRoots(__dirname).sort((a, b) => {
-  // Preserve the original commands/ directory as the first source of commands.
-  const original = path.join(__dirname, "commands");
-  if (a === original) return -1;
-  if (b === original) return 1;
-  return a.localeCompare(b);
-});
+// Load command modules from the standard flat commands/ directory.
+// Command files are kept directly inside commands/ so their ../lib imports resolve normally.
+const commandDir = path.join(__dirname, "commands");
 const commands = {};
 const loadedCommandNames = new Set();
 let discoveredCommandCount = 0;
@@ -148,55 +115,40 @@ let loadedCommandCount = 0;
 let failedCommandCount = 0;
 let duplicateCommandCount = 0;
 
-function discoverCommandFiles(dir) {
-  const discovered = [];
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch (error) {
-    logger.warn("Command scan: cannot read " + dir + ": " + error.message);
-    return discovered;
-  }
-  for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!ignoredScanDirectories.has(entry.name)) discovered.push(...discoverCommandFiles(fullPath));
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".js")) {
-      discovered.push(fullPath);
-    }
-  }
-  return discovered.sort((a, b) => a.localeCompare(b));
+let commandFiles = [];
+try {
+  commandFiles = fs.readdirSync(commandDir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith(".js"))
+    .map(entry => path.join(commandDir, entry.name))
+    .sort((a, b) => a.localeCompare(b));
+} catch (error) {
+  logger.error("Command loader cannot read commands/: " + error.message);
 }
 
-logger.info("Command loader scanning " + commandRoots.length + " command location(s): " +
-  commandRoots.map(root => path.relative(__dirname, root)).join(", "));
+discoveredCommandCount = commandFiles.length;
+logger.info("Command loader scanning standard folder: commands/");
 
-for (const root of commandRoots) {
-  const commandFiles = discoverCommandFiles(root);
-  discoveredCommandCount += commandFiles.length;
+for (const fullPath of commandFiles) {
+  const commandName = path.basename(fullPath, ".js");
+  const relativeFile = path.relative(__dirname, fullPath);
 
-  for (const fullPath of commandFiles) {
-    const commandName = path.basename(fullPath, ".js");
-    const relativeFile = path.relative(__dirname, fullPath);
+  if (loadedCommandNames.has(commandName)) {
+    duplicateCommandCount++;
+    logger.warn("SKIP: Duplicate command name " + commandName + " at " + relativeFile);
+    continue;
+  }
 
-    if (loadedCommandNames.has(commandName)) {
-      duplicateCommandCount++;
-      logger.warn("SKIP: Duplicate command name " + commandName + " at " + relativeFile);
-      continue;
-    }
-
-    try {
-      const plugin = require(fullPath);
-      commands[commandName] = plugin;
-      loadedCommandNames.add(commandName);
-      loadedCommandCount++;
-      logger.info("Loaded: " + commandName + " (" + relativeFile + ")");
-    } catch (error) {
-      failedCommandCount++;
-      logger.error("SKIP: Failed to load " + relativeFile);
-      logger.error("Path: " + fullPath);
-      logger.error(error.stack || error.message);
-    }
+  try {
+    const plugin = require(fullPath);
+    commands[commandName] = plugin;
+    loadedCommandNames.add(commandName);
+    loadedCommandCount++;
+    logger.info("Loaded: " + commandName + " (" + relativeFile + ")");
+  } catch (error) {
+    failedCommandCount++;
+    logger.error("SKIP: Failed to load " + relativeFile);
+    logger.error("Path: " + fullPath);
+    logger.error(error.stack || error.message);
   }
 }
 
