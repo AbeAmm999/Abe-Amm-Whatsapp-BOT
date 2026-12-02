@@ -925,8 +925,9 @@ module.exports = async (dv, dw, dx = {}) => {
     }
   }));
   dv.ev.on("messages.upsert", ee(async ip => {
-    const iq = ip.messages;
-    const ir = ip.type;
+    const iq = ip.messages || [];
+    const ir = ip.type || "unknown";
+    logger.info("[MESSAGE EVENT] received type=" + ir + " count=" + iq.length);
     for (const it of iq) {
       try {
         if (it.key?.id && ei.has(it.key.id)) {
@@ -946,9 +947,19 @@ module.exports = async (dv, dw, dx = {}) => {
           " idPrefix=" + String(it.key.id || "").slice(0, 4));
         // WhatsApp self-chat messages may arrive as append/fromMe=false on linked devices.
         // Treat the bot account's own direct chat as an own message so private-mode commands run.
-        const selfJid = stripDevice(dv.user?.id || "");
-        const remoteJid = stripDevice(iu || "");
-        const isSelfChat = !iv && Boolean(selfJid && remoteJid === selfJid);
+        const remoteJid = normalizeJid(iu || "");
+        const selfCandidates = [
+          dv.user?.id,
+          dv.user?.lid,
+          config.ownerJid,
+          defaults.ownerJid,
+          config.ownerLid,
+          defaults.ownerLid,
+          normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber)
+            ? normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net"
+            : ""
+        ].map(normalizeJid).filter(Boolean);
+        const isSelfChat = !iv && Boolean(remoteJid && selfCandidates.includes(remoteJid));
         const iw = Boolean(it.key.fromMe || isSelfChat);
         let ix = "";
         if (iw) {
@@ -1146,12 +1157,13 @@ module.exports = async (dv, dw, dx = {}) => {
           continue;
         }
         let jb;
-        if (it.key.fromMe) {
-          const la = dv.user && dv.user.id ? dv.user.id : "";
-          jb = la.replace(/:[0-9]+/, "");
-          if (!jb.includes("@")) {
-            jb += "@s.whatsapp.net";
-          }
+        if (iw) {
+          const ownIdentity = dv.user?.id || config.ownerJid || defaults.ownerJid ||
+            config.ownerLid || defaults.ownerLid ||
+            (normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber)
+              ? normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net"
+              : "");
+          jb = String(ownIdentity || "").replace(/:[0-9]+@/, "@");
         } else {
           jb = it.key.participant || it.key.remoteJid;
         }
