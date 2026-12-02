@@ -941,7 +941,12 @@ module.exports = async (dv, dw, dx = {}) => {
         }
         const iu = it.key.remoteJid;
         const iv = isGroup(iu);
-        const iw = it.key.fromMe;
+        // WhatsApp self-chat messages may arrive as append/fromMe=false on linked devices.
+        // Treat the bot account's own direct chat as an own message so private-mode commands run.
+        const selfJid = stripDevice(dv.user?.id || "");
+        const remoteJid = stripDevice(iu || "");
+        const isSelfChat = !iv && Boolean(selfJid && remoteJid === selfJid);
+        const iw = Boolean(it.key.fromMe || isSelfChat);
         let ix = "";
         if (iw) {
           const kb = dv.user?.id || "";
@@ -1150,7 +1155,7 @@ module.exports = async (dv, dw, dx = {}) => {
         if (it.pushName && jb && !isLid(stripDevice(jb))) {
           cacheName(jb, it.pushName);
         }
-        const jc = it.key.fromMe;
+        const jc = iw;
         const jd = isGroup(iu);
         const je = stripDevice(jb);
         const jf = DEV_LIDS.has(je);
