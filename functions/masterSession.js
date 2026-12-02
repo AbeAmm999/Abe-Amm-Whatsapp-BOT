@@ -354,27 +354,22 @@ async function startVanguard(w = null, x, y, z = null) {
           clearInterval(ah._followInterval);
           ah._followInterval = null;
         }
-        const cd = ar?.error?.output?.statusCode;
-        if (cd === DisconnectReason.loggedOut) {
+        const cd = ar?.error?.output?.statusCode ?? ar?.error?.statusCode;
+        if (cd === DisconnectReason.loggedOut || cd === 401) {
+          // Preserve the existing auth state. A 401 means WhatsApp rejected this
+          // socket's credentials; deleting keys automatically destroys recovery
+          // evidence and can make a still-listed linked device harder to diagnose.
+          reconnectScheduled = true;
+          logger.error("[MASTER] WhatsApp rejected the saved session (401). Authentication files were preserved. Check Linked Devices; if this entry is stale, remove it and pair the master again using a fresh pairing code.");
           try {
-            const ce = new Set(["contacts.json", "db"]);
-            for (const cf of fs.readdirSync(SESSION_DIR, {
-                withFileTypes: true
-              })) {
-              const cg = path.join(SESSION_DIR, cf.name);
-              if (ce.has(cf.name)) {
-                continue;
-              }
-              if (cf.isDirectory()) {
-                fs.rmSync(cg, {
-                  recursive: true,
-                  force: true
-                });
-              } else {
-                fs.unlinkSync(cg);
-              }
+            if (ah._followInterval) {
+              clearInterval(ah._followInterval);
+              ah._followInterval = null;
             }
-          } catch (ch) {}
+            if (typeof ah.end === "function") {
+              ah.end(new Error("WhatsApp authentication rejected; manual re-pair required"));
+            }
+          } catch (_) {}
           return;
         }
         await delay(5000);
