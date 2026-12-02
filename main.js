@@ -1000,11 +1000,16 @@ module.exports = async (dv, dw, dx = {}) => {
             console.log("[MESSAGE ROUTE] LID mapping lookup failed:", error?.message || error);
           }
         }
+        // Linked-device messages can be reported as append/fromMe=false.
+        // In direct chats, also trust the authenticated owner participant identity;
+        // this avoids dropping owner commands when WhatsApp supplies a LID participant.
+        const ownerParticipant = normalizeJid(it.key.participant || "");
         const isSelfChat = !iv && Boolean(
           selfCandidates.includes(remoteJid) ||
           selfCandidates.includes(resolvedRemoteJid) ||
           isOwner(remoteJid) ||
           isOwner(resolvedRemoteJid) ||
+          isOwner(ownerParticipant) ||
           (dv.user?.lid && remoteJid === normalizeJid(dv.user.lid))
         );
         const iw = Boolean(it.key.fromMe || isSelfChat);
