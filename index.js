@@ -105,15 +105,42 @@ console.warn = (...q) => {
   }
   originalWarn.apply(console, q);
 };
-// Scan the original commands directory and the three panel-friendly command
-// locations. Keeping the original directory first preserves the current setup
-// while allowing a staged move into com1/com2/com3.
-const commandRoots = [
-  path.join(__dirname, "commands"),
-  path.join(__dirname, "com1", "commands"),
-  path.join(__dirname, "com2", "commands"),
-  path.join(__dirname, "com3", "commands")
-];
+// Find every directory named "commands" in the project, not only commands/
+// and com1/com2/com3. Each discovered commands directory is scanned recursively.
+// Runtime/dependency folders are excluded so unrelated JavaScript is never loaded.
+const ignoredScanDirectories = new Set([
+  "node_modules", ".git", ".next", ".vercel", "coverage",
+  "vendor", "tmp", "temp", "logs", "sessions", "auth_info"
+]);
+function discoverCommandRoots(dir, roots = []) {
+  if (!fs.existsSync(dir)) return roots;
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    logger.warn("Command scan: cannot read directory " + dir + ": " + error.message);
+    return roots;
+  }
+
+  for (const entry of entries) {
+    if (!entry.isDirectory() || ignoredScanDirectories.has(entry.name)) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.name.toLowerCase() === "commands") {
+      roots.push(fullPath);
+      // The command-file scanner below handles all subfolders of this root.
+      continue;
+    }
+    discoverCommandRoots(fullPath, roots);
+  }
+  return roots;
+}
+const commandRoots = discoverCommandRoots(__dirname).sort((a, b) => {
+  // Preserve the original commands/ directory as the first source of commands.
+  const original = path.join(__dirname, "commands");
+  if (a === original) return -1;
+  if (b === original) return 1;
+  return a.localeCompare(b);
+});
 const commands = {};
 const loadedCommandNames = new Set();
 let discoveredCommandCount = 0;
@@ -122,15 +149,27 @@ let failedCommandCount = 0;
 let duplicateCommandCount = 0;
 
 function discoverCommandFiles(dir) {
-  if (!fs.existsSync(dir)) return [];
   const discovered = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (error) {
+    logger.warn("Command scan: cannot read " + dir + ": " + error.message);
+    return discovered;
+  }
+  for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) discovered.push(...discoverCommandFiles(fullPath));
-    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".js")) discovered.push(fullPath);
+    if (entry.isDirectory()) {
+      if (!ignoredScanDirectories.has(entry.name)) discovered.push(...discoverCommandFiles(fullPath));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".js")) {
+      discovered.push(fullPath);
+    }
   }
   return discovered.sort((a, b) => a.localeCompare(b));
 }
+
+logger.info("Command loader scanning " + commandRoots.length + " command location(s): " +
+  commandRoots.map(root => path.relative(__dirname, root)).join(", "));
 
 for (const root of commandRoots) {
   const commandFiles = discoverCommandFiles(root);
