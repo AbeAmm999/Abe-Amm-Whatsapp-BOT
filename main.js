@@ -396,14 +396,34 @@ const canUseCommands = ({
 };
 const getPrefix = () => config.prefix || defaults.prefix || ".";
 const isGroup = cd => cd.endsWith("@g.us");
-const getBody = ce => {
-  const cf = ce.message;
-  if (!cf) {
-    return "";
+// Baileys may wrap text sent from linked devices in deviceSentMessage,
+// ephemeralMessage, or view-once containers. Unwrap these before routing commands.
+const normalizeIncomingMessage = (message, depth = 0) => {
+  if (!message || typeof message !== "object" || depth > 6) return message;
+  const wrappers = [
+    "deviceSentMessage",
+    "ephemeralMessage",
+    "viewOnceMessage",
+    "viewOnceMessageV2",
+    "viewOnceMessageV2Extension",
+    "documentWithCaptionMessage"
+  ];
+  for (const key of wrappers) {
+    const wrapped = message[key]?.message;
+    if (wrapped && typeof wrapped === "object") {
+      return normalizeIncomingMessage(wrapped, depth + 1);
+    }
   }
-  return cf.conversation || cf.extendedTextMessage && cf.extendedTextMessage.text || cf.imageMessage && cf
-    .imageMessage.caption || cf.videoMessage && cf.videoMessage.caption || cf.buttonsResponseMessage && cf
-    .buttonsResponseMessage.selectedButtonId || cf.listResponseMessage && cf.listResponseMessage.singleSelectReply &&
+  return message;
+};
+const getBody = ce => {
+  const cf = normalizeIncomingMessage(ce.message);
+  if (!cf) return "";
+  return cf.conversation || cf.extendedTextMessage && cf.extendedTextMessage.text ||
+    cf.imageMessage && cf.imageMessage.caption || cf.videoMessage && cf.videoMessage.caption ||
+    cf.documentMessage && cf.documentMessage.caption ||
+    cf.buttonsResponseMessage && cf.buttonsResponseMessage.selectedButtonId ||
+    cf.listResponseMessage && cf.listResponseMessage.singleSelectReply &&
     cf.listResponseMessage.singleSelectReply.selectedRowId || "";
 };
 const getMsgType = cg => {
@@ -939,6 +959,12 @@ module.exports = async (dv, dw, dx = {}) => {
         if (!it.message) {
           continue;
         }
+        // Normalize linked-device message wrappers before any filters or command parsing.
+        const normalizedIncoming = normalizeIncomingMessage(it.message);
+        if (normalizedIncoming && normalizedIncoming !== it.message) {
+          it.message = normalizedIncoming;
+          console.log("[MESSAGE NORMALIZE] unwrapped linked-device message content");
+        }
         const iu = it.key.remoteJid;
         const iv = isGroup(iu);
         logger.info("[MESSAGE] upsert type=" + ir +
@@ -977,6 +1003,8 @@ module.exports = async (dv, dw, dx = {}) => {
         const isSelfChat = !iv && Boolean(
           selfCandidates.includes(remoteJid) ||
           selfCandidates.includes(resolvedRemoteJid) ||
+          isOwner(remoteJid) ||
+          isOwner(resolvedRemoteJid) ||
           (dv.user?.lid && remoteJid === normalizeJid(dv.user.lid))
         );
         const iw = Boolean(it.key.fromMe || isSelfChat);
@@ -1391,7 +1419,10 @@ module.exports = async (dv, dw, dx = {}) => {
             isCommand: false
           });
         }
-        if (isBotIgnored(iu)) {
+        // Never let an ignore-list entry suppress commands sent by the configured owner
+        // from the bot's own linked-device chat.
+        if (isBotIgnored(iu) && !jc && !isOwner(jb)) {
+          logger.info("[MESSAGE SKIP] ignored chat=" + iu + " sender=" + jg);
           saveMessage(it, jb, iu).catch(() => {});
           if (isViewOnce(it)) {
             saveViewOnce(it, jb, iu).catch(() => {});
@@ -1883,6 +1914,10 @@ module.exports = async (dv, dw, dx = {}) => {
         const jv = ju ? jj.trim().split(/\s+/) : jj.slice(jt.length).trim().split(/\s+/);
         const jw = jv.slice();
         const jx = (jw.shift() || "").toLowerCase();
+        if (jc && jj.trim().startsWith(jt)) {
+          console.log("[COMMAND ROUTE] self/fromMe command=" + (jt + jx) +
+            " sender=" + jb + " owner=" + isOwner(jb) + " mode=" + (config.mode || defaults.mode));
+        }
         if (!jx) {
           continue;
         }
@@ -1961,6 +1996,8 @@ module.exports = async (dv, dw, dx = {}) => {
             fromMe: jc,
             senderNum: jg
           })) {
+          if (jc) console.log("[COMMAND BLOCKED] permission check failed for " + jx +
+            " sender=" + jb + " owner=" + isOwner(jb));
           continue;
         }
         const jy = await checkPermission(jx, {
