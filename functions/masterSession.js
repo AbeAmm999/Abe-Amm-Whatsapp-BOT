@@ -178,7 +178,9 @@ async function startVanguard(w = null, x, y, z = null) {
       msgRetryCounterCache: ad,
       defaultQueryTimeoutMs: 60000,
       connectTimeoutMs: 60000,
-      keepAliveIntervalMs: 10000
+      keepAliveIntervalMs: 20000,
+      // Reduce rapid retry pressure on WhatsApp after transient socket drops.
+      retryRequestDelayMs: 5000
     });
     // Per-socket lifecycle guards: prevent duplicate initialization/reconnects.
     let reconnectScheduled = false;

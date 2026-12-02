@@ -385,7 +385,9 @@ class BotManager {
       msgRetryCounterCache: ci,
       defaultQueryTimeoutMs: 60000,
       connectTimeoutMs: 60000,
-      keepAliveIntervalMs: 10000
+      keepAliveIntervalMs: 20000,
+      // Reduce rapid retry pressure on WhatsApp after transient socket drops.
+      retryRequestDelayMs: 5000
     });
     cj.ev.on("creds.update", cg);
     cj.ev.on("creds.update", async () => {
