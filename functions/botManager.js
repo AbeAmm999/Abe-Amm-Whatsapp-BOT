@@ -424,6 +424,11 @@ class BotManager {
       }
       if (cm === "close") {
         const ct = cn?.error?.output?.statusCode;
+        if (ct === 440) {
+          logger.warn("[SUB-BOT " + co + "] Connection conflict (440). Another device or bot process is using this WhatsApp session. Automatic reconnect is paused; stop the other instance before restarting this session.");
+          await this.stopBot(co);
+          return;
+        }
         if (ct === DisconnectReason.loggedOut) {
           await this.stopBot(co);
           const cu = path.join(this.sessionsDir, co);
