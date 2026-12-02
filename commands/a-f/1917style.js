@@ -1,4 +1,4 @@
-const ephoto = require("../lib/ephotoFactory");
+const ephoto = require("../../lib/ephotoFactory");
 module.exports = async a => {
   const {
     args: b,
