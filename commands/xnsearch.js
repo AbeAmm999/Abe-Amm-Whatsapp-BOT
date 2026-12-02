@@ -1,9 +1,9 @@
 const {
   fetchJSON
-} = require("../../lib/videoHelper");
+} = require("../lib/videoHelper");
 const {
   isSenderAdmin
-} = require("../../lib/utils");
+} = require("../lib/utils");
 module.exports = async a => {
   const {
     args: b,
