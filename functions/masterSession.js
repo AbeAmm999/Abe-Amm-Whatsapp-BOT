@@ -174,6 +174,8 @@ async function startVanguard(w = null, x, y, z = null) {
       markOnlineOnConnect: x.alwaysOnline || defaults.alwaysOnline,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
+      // Receive messages sent by this linked account as well (including self-chat commands).
+      emitOwnEvents: true,
       getMessage: async al => undefined,
       msgRetryCounterCache: ad,
       defaultQueryTimeoutMs: 60000,
