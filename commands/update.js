@@ -62,7 +62,7 @@ module.exports = async function updateCommand(ctx) {
 
     if (oldPackage !== newPackage) {
       await edit("📦 Source updated. Installing changed dependencies; this may take a few minutes...");
-      await execFileAsync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund"], {
+      await execFileAsync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", "--legacy-peer-deps"], {
         cwd: ROOT,
         timeout: 600000,
         maxBuffer: 10 * 1024 * 1024
