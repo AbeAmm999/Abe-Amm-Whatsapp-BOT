@@ -2,7 +2,7 @@ const os = require("os");
 const {
   formatUptime,
   formatBytes
-} = require("../../lib/utils");
+} = require("../lib/utils");
 module.exports = async a => {
   const {
     reply: b,
