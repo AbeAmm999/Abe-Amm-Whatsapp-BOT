@@ -340,6 +340,12 @@ async function startVanguard(w = null, x, y, z = null) {
         const closeCode = closeError?.output?.statusCode ?? closeError?.statusCode ?? "unknown";
         const closeMessage = closeError?.message || "No disconnect message supplied";
         logger.warn("[MASTER] WhatsApp connection closed | code=" + closeCode + " | reason=" + closeMessage);
+        if (closeCode === 440) {
+          reconnectScheduled = true;
+          logger.error("[MASTER] Connection conflict (440). Another device or bot process is using this WhatsApp session. Automatic reconnect is paused to prevent a reconnect loop. Stop the other instance, then restart this bot.");
+          try { ah.end(new Error("WhatsApp session connection conflict")); } catch (_) {}
+          return;
+        }
         if (reconnectScheduled) {
           return;
         }
