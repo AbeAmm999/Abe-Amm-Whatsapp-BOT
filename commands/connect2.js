@@ -1,5 +1,5 @@
 const axios = require("axios");
-const logger = require("../../lib/logger");
+const logger = require("../lib/logger");
 const PAIR_SITE = "https://vanguardmdpair.onrender.com";
 const POLL_INTERVAL = 4000;
 const POLL_TIMEOUT = 180000;
