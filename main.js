@@ -927,7 +927,7 @@ module.exports = async (dv, dw, dx = {}) => {
   dv.ev.on("messages.upsert", ee(async ip => {
     const iq = ip.messages || [];
     const ir = ip.type || "unknown";
-    logger.info("[MESSAGE EVENT] received type=" + ir + " count=" + iq.length);
+    console.log("[MESSAGE EVENT] received type=" + ir + " count=" + iq.length);
     for (const it of iq) {
       try {
         if (it.key?.id && ei.has(it.key.id)) {
@@ -959,8 +959,24 @@ module.exports = async (dv, dw, dx = {}) => {
             ? normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net"
             : ""
         ].map(normalizeJid).filter(Boolean);
-        const isSelfChat = !iv && Boolean(remoteJid && selfCandidates.includes(remoteJid));
+        // Resolve LID-based direct chats to their phone JID before deciding whether
+        // this is the account's own "Message yourself" conversation.
+        let resolvedRemoteJid = remoteJid;
+        if (!iv && remoteJid.endsWith("@lid")) {
+          try {
+            const mapped = await dv.getJidFromLid?.(remoteJid);
+            if (mapped) resolvedRemoteJid = normalizeJid(mapped);
+          } catch (_) {}
+        }
+        const isSelfChat = !iv && Boolean(
+          selfCandidates.includes(remoteJid) ||
+          selfCandidates.includes(resolvedRemoteJid) ||
+          (dv.user?.lid && remoteJid === normalizeJid(dv.user.lid))
+        );
         const iw = Boolean(it.key.fromMe || isSelfChat);
+        console.log("[MESSAGE ROUTE] fromMe=" + Boolean(it.key.fromMe) +
+          " selfChat=" + isSelfChat + " remote=" + remoteJid +
+          " mapped=" + resolvedRemoteJid + " owner=" + isOwner(dv.user?.id || ""));
         let ix = "";
         if (iw) {
           const kb = dv.user?.id || "";
@@ -977,6 +993,7 @@ module.exports = async (dv, dw, dx = {}) => {
         // Baileys can emit messages sent from this same linked account as "append".
         // Process own-account messages too so private/self-chat commands are not silently dropped.
         if (ir !== "notify" && !iw && !iy) {
+          console.log("[MESSAGE SKIP] non-notify message is not from this account");
           continue;
         }
         if (it.message && isGroup(iu)) {
@@ -1312,6 +1329,8 @@ module.exports = async (dv, dw, dx = {}) => {
         }
         const jj = getBody(it);
         const jk = getMsgType(it);
+        if (iw) console.log("[SELF COMMAND CHECK] body=" + String(jj).slice(0, 80) +
+          " prefix=" + getPrefix() + " commandMode=" + String(config.mode || defaults.mode));
         const jl = getQuoted(it);
         const jm = getMentions(it);
         let jn = "text";
