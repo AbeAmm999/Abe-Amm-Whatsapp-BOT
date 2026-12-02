@@ -11,6 +11,7 @@ const execFileAsync = promisify(execFile);
 const OWNER = "AbeAmm999";
 const REPO = "Abe-Amm-Whatsapp-BOT";
 const BRANCH = "main";
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
 const ROOT = path.resolve(__dirname, "..");
 const MARKER = path.join(ROOT, ".vanguard-update.json");
 
@@ -33,6 +34,7 @@ module.exports = async function updateCommand(ctx) {
 
   let workDir;
   try {
+    if (!GITHUB_TOKEN) throw new Error("GitHub repository is private. Add a read-only GITHUB_TOKEN (or GH_TOKEN) in your panel environment, then restart the bot.");
     const latest = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits/" + BRANCH);
     const latestSha = latest && latest.sha;
     if (!latestSha) throw new Error("GitHub did not return the latest commit.");
@@ -105,10 +107,20 @@ function readFileIfExists(file) {
   try { return fs.readFileSync(file, "utf8"); } catch (_) { return null; }
 }
 
+function githubHeaders(url) {
+  const hostname = new URL(url).hostname;
+  const headers = { "User-Agent": "VanguardMD-Updater" };
+  if (hostname === "api.github.com") headers.Accept = "application/vnd.github+json";
+  if (GITHUB_TOKEN && (hostname === "api.github.com" || hostname === "codeload.github.com")) {
+    headers.Authorization = "Bearer " + GITHUB_TOKEN;
+  }
+  return headers;
+}
+
 function fetchJSON(url) {
   return new Promise((resolve, reject) => {
     https.get(url, {
-      headers: { "User-Agent": "VanguardMD-Updater", "Accept": "application/vnd.github+json" }
+      headers: githubHeaders(url)
     }, response => {
       if (response.statusCode !== 200) {
         response.resume();
@@ -127,7 +139,7 @@ function fetchJSON(url) {
 
 function downloadFile(url, destination, redirects = 5) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { "User-Agent": "VanguardMD-Updater" } }, response => {
+    https.get(url, { headers: githubHeaders(url) }, response => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
         response.resume();
         if (redirects <= 0) return reject(new Error("Too many GitHub download redirects."));
