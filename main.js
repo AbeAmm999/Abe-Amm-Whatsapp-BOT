@@ -933,14 +933,17 @@ module.exports = async (dv, dw, dx = {}) => {
           ei.delete(it.key.id);
           continue;
         }
-        if (it.key?.id?.startsWith("BAE5") && it.key.id.length === 16) {
-          continue;
-        }
+        // Do not discard messages solely because their WhatsApp ID starts with BAE5.
+        // Valid user commands can use this ID prefix; duplicate suppression is handled by ei.
         if (!it.message) {
           continue;
         }
         const iu = it.key.remoteJid;
         const iv = isGroup(iu);
+        logger.info("[MESSAGE] upsert type=" + ir +
+          " fromMe=" + Boolean(it.key.fromMe) +
+          " chat=" + (iv ? "group" : "direct") +
+          " idPrefix=" + String(it.key.id || "").slice(0, 4));
         // WhatsApp self-chat messages may arrive as append/fromMe=false on linked devices.
         // Treat the bot account's own direct chat as an own message so private-mode commands run.
         const selfJid = stripDevice(dv.user?.id || "");
