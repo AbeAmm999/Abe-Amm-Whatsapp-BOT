@@ -105,37 +105,69 @@ console.warn = (...q) => {
   }
   originalWarn.apply(console, q);
 };
-const commandsPath = path.join(__dirname, "commands");
-if (!fs.existsSync(commandsPath)) {
-  throw new Error("Commands folder not found: " + commandsPath);
-}
+// Scan the original commands directory and the three panel-friendly command
+// locations. Keeping the original directory first preserves the current setup
+// while allowing a staged move into com1/com2/com3.
+const commandRoots = [
+  path.join(__dirname, "commands"),
+  path.join(__dirname, "com1", "commands"),
+  path.join(__dirname, "com2", "commands"),
+  path.join(__dirname, "com3", "commands")
+];
 const commands = {};
-// Recursively discover command modules. This supports categorized subfolders
-// and avoids hosting-panel file-list limits on a single large directory.
+const loadedCommandNames = new Set();
+let discoveredCommandCount = 0;
+let loadedCommandCount = 0;
+let failedCommandCount = 0;
+let duplicateCommandCount = 0;
+
 function discoverCommandFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
   const discovered = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) discovered.push(...discoverCommandFiles(fullPath));
-    else if (entry.isFile() && entry.name.endsWith(".js")) discovered.push(fullPath);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".js")) discovered.push(fullPath);
   }
   return discovered.sort((a, b) => a.localeCompare(b));
 }
-const commandFiles = discoverCommandFiles(commandsPath);
-for (const fullPath of commandFiles) {
-  const file = path.relative(commandsPath, fullPath);
-  const commandName = path.basename(file, ".js");
-  try {
-    const plugin = require(fullPath);
-    commands[commandName] = plugin;
-    logger.info("Loaded: " + commandName + " (" + file + ")");
-  } catch (s) {
-    logger.error("SKIP: Failed to load " + file);
-    logger.error("Path: " + fullPath);
-    logger.error(s.stack);
+
+for (const root of commandRoots) {
+  const commandFiles = discoverCommandFiles(root);
+  discoveredCommandCount += commandFiles.length;
+
+  for (const fullPath of commandFiles) {
+    const commandName = path.basename(fullPath, ".js");
+    const relativeFile = path.relative(__dirname, fullPath);
+
+    if (loadedCommandNames.has(commandName)) {
+      duplicateCommandCount++;
+      logger.warn("SKIP: Duplicate command name " + commandName + " at " + relativeFile);
+      continue;
+    }
+
+    try {
+      const plugin = require(fullPath);
+      commands[commandName] = plugin;
+      loadedCommandNames.add(commandName);
+      loadedCommandCount++;
+      logger.info("Loaded: " + commandName + " (" + relativeFile + ")");
+    } catch (error) {
+      failedCommandCount++;
+      logger.error("SKIP: Failed to load " + relativeFile);
+      logger.error("Path: " + fullPath);
+      logger.error(error.stack || error.message);
+    }
   }
 }
-logger.info("Command loader finished: " + Object.keys(commands).length + " command modules discovered.");
+
+logger.info(
+  "Command loader summary: " +
+  discoveredCommandCount + " discovered, " +
+  loadedCommandCount + " loaded, " +
+  failedCommandCount + " failed, " +
+  duplicateCommandCount + " duplicate names skipped."
+);
 const BotManager = require("./functions/botManager");
 const {
   startMasterSession
