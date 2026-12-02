@@ -955,7 +955,9 @@ module.exports = async (dv, dw, dx = {}) => {
           ix = it.key.participant || it.key.remoteJid;
         }
         const iy = !iv && isOwner(ix);
-        if (ir !== "notify" && !iy) {
+        // Baileys can emit messages sent from this same linked account as "append".
+        // Process own-account messages too so private/self-chat commands are not silently dropped.
+        if (ir !== "notify" && !iw && !iy) {
           continue;
         }
         if (it.message && isGroup(iu)) {
