@@ -964,9 +964,15 @@ module.exports = async (dv, dw, dx = {}) => {
         let resolvedRemoteJid = remoteJid;
         if (!iv && remoteJid.endsWith("@lid")) {
           try {
-            const mapped = await dv.getJidFromLid?.(remoteJid);
+            // Baileys 6.7.x exposes LID/phone mapping through signalRepository,
+            // not as a socket-level getJidFromLid method.
+            const lidMapping = dv.signalRepository?.lidMapping;
+            const mapped = await lidMapping?.getPNForLID?.(remoteJid) ||
+              await dv.getJidFromLid?.(remoteJid);
             if (mapped) resolvedRemoteJid = normalizeJid(mapped);
-          } catch (_) {}
+          } catch (error) {
+            console.log("[MESSAGE ROUTE] LID mapping lookup failed:", error?.message || error);
+          }
         }
         const isSelfChat = !iv && Boolean(
           selfCandidates.includes(remoteJid) ||
@@ -1212,11 +1218,11 @@ module.exports = async (dv, dw, dx = {}) => {
             } catch (lc) {}
           } else {
             try {
-              if (dv.getJidFromLid) {
-                const ld = await dv.getJidFromLid(jb).catch(() => null);
-                if (ld) {
-                  jb = ld;
-                }
+              const lidMapping = dv.signalRepository?.lidMapping;
+              const ld = await lidMapping?.getPNForLID?.(jb) ||
+                (dv.getJidFromLid ? await dv.getJidFromLid(jb).catch(() => null) : null);
+              if (ld) {
+                jb = ld;
               }
             } catch (le) {}
           }
