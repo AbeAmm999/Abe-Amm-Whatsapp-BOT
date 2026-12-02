@@ -1,7 +1,7 @@
 const {
   isBotAdmin,
   isSenderAdmin
-} = require("../lib/utils");
+} = require("../../lib/utils");
 module.exports = async a => {
   const {
     reply: b,
