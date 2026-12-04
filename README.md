@@ -1,6 +1,6 @@
 # ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ WHATSAPP BOT
 
-![ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ WhatsApp Bot](assets/abe-amm-github-banner.png)
+![ABE AMM WhatsApp Bot](assets/abe-amm-github-banner.png)
 
 A WhatsApp multi-device bot project based on the supplied VANGUARD MD source archive.
 
