@@ -289,10 +289,14 @@ async function startVanguard(w = null, x, y, z = null) {
             second: "2-digit",
             hour12: true
           });
-          const by = "" + ("        🔸 " + bs + "  🔹\n") + "╚═══━───━━━─═══╝\n╔═══━───━━━─═══╗\n" + (
-              " 》Owner : " + br + "\n") + " 》BotID : master\n" + (" 》Mode : " + bt + "\n") + (" 》Prefix : " +
-              bv + "\n") + (" 》Commands : " + bw + "\n") + (" 》Time : " + bx + "\n") +
-            " ■Tele: t.me/vanguardmd\n ■Tele: t.me/vangaurdmdbot\n╚═══━───━━━─═══╝";
+          const by =
+            "🔸 ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ 🔹\n" +
+            "━━━━━━━━━━━━━━━\n" +
+            "》Owner : " + br + "\n" +
+            "》Mode : " + bt + "\n" +
+            "》Prefix : " + bv + "\n" +
+            "》Time : " + bx + "\n" +
+            "━━━━━━━━━━━━━━━";
           await ah.sendMessage(bq, {
             text: by
           });
