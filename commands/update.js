@@ -30,7 +30,7 @@ module.exports = async function updateCommand(ctx) {
   if (!isMaster) return reply("❌ *Master Bot Only:* Update is restricted to the master bot.");
   if (!isSudo) return reply("❌ Command restricted to Owner/Sudo only!");
 
-  const status = await sock.sendMessage(jid, { text: "⏳ Checking GitHub for Vanguard MD updates..." }, { quoted: msg });
+  const status = await sock.sendMessage(jid, { text: "⏳ Checking GitHub for ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ updates..." }, { quoted: msg });
   const edit = async text => sock.sendMessage(jid, { text, edit: status.key });
 
   let workDir;
@@ -43,7 +43,7 @@ module.exports = async function updateCommand(ctx) {
     let installedSha = null;
     try { installedSha = JSON.parse(fs.readFileSync(MARKER, "utf8")).sha || null; } catch (_) {}
 
-    if (installedSha === latestSha) return edit("✅ Vanguard MD is already up to date.");
+    if (installedSha === latestSha) return edit("✅ ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ is already up to date.");
 
     await edit("⬇️ New GitHub update found. Downloading files...");
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), "vanguard-update-"));
@@ -76,7 +76,7 @@ module.exports = async function updateCommand(ctx) {
       branch: BRANCH
     }, null, 2));
 
-    await edit("✅ Vanguard MD files updated from GitHub.\n♻️ Restarting now to load the new version...\n\nYour panel session and local configuration were preserved.");
+    await edit("✅ ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ files updated from GitHub.\n♻️ Restarting now to load the new version...\n\nYour panel session and local configuration were preserved.");
     setTimeout(() => process.exit(1), 3000);
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
@@ -110,7 +110,7 @@ function readFileIfExists(file) {
 
 function githubHeaders(url) {
   const hostname = new URL(url).hostname;
-  const headers = { "User-Agent": "VanguardMD-Updater" };
+  const headers = { "User-Agent": "AbeAmm-Updater" };
   if (hostname === "api.github.com") headers.Accept = "application/vnd.github+json";
   if (GITHUB_TOKEN && (hostname === "api.github.com" || hostname === "codeload.github.com")) {
     headers.Authorization = "Bearer " + GITHUB_TOKEN;
