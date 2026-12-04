@@ -35,7 +35,7 @@ module.exports = async function updateCommand(ctx) {
 
   let workDir;
   try {
-    if (!GITHUB_TOKEN) throw new Error("No GitHub token was found. Add a read-only token as GITHUB_TOKEN or GH_TOKEN in your panel environment, then restart the bot.");
+    // Public repositories can be checked and downloaded without a GitHub token.
     const latest = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits/" + BRANCH);
     const latestSha = latest && latest.sha;
     if (!latestSha) throw new Error("GitHub did not return the latest commit.");
@@ -132,7 +132,7 @@ function fetchJSON(url) {
           let detail = "";
           try { detail = JSON.parse(errorBody).message || ""; } catch (_) {}
           if (code === 404) {
-            return reject(new Error("GitHub returned HTTP 404. The repository is private, and the token configured in the panel may be invalid, expired, or missing access to " + OWNER + "/" + REPO + ". Check that the panel token has read access to this repository and is stored without the word Bearer."));
+            return reject(new Error("GitHub returned HTTP 404. The repository or branch may not be publicly accessible, or the configured token may lack access to " + OWNER + "/" + REPO + ". Check that the panel token has read access to this repository and is stored without the word Bearer."));
           }
           reject(new Error("GitHub API returned HTTP " + code + (detail ? ": " + detail : "") + "."));
         });
