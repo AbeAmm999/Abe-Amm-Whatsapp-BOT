@@ -1,12 +1,12 @@
-# ABE AMM WHATSAPP BOT
+# ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ WHATSAPP BOT
 
-![Abe Amm WhatsApp Bot](assets/abe-amm-github-banner.png)
+![ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ WhatsApp Bot](assets/abe-amm-github-banner.png)
 
 A WhatsApp multi-device bot project based on the supplied VANGUARD MD source archive.
 
 ## Project package
 
-The complete prepared source package is available as **Abe-Amm-Whatsapp-BOT.zip** in the ChatGPT conversation attachment.
+The complete prepared source package is available as **ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿-Whatsapp-BOT.zip** in the ChatGPT conversation attachment.
 
 ## Owner configuration
 
