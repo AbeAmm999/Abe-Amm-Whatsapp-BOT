@@ -78,7 +78,7 @@ function getOwnerJid() {
     config.ownerNumber || defaults.ownerNumber || '').trim();
   if (!configured) return '';
   if (configured.includes('@')) return configured.replace(/:[0-9]+@/, '@');
-  const number = configured.replace(/\\D/g, '');
+  const number = configured.replace(/\D/g, '');
   return number ? number + '@s.whatsapp.net' : '';
 }
 
@@ -87,8 +87,8 @@ module.exports = async function viewOnceCommand(ctx) {
   const isOwnerForward = command === 'vv2';
   if (!isSudo) return reply('❌ Only owner/sudo can use this command!');
   if (!quoted?.message) return reply(isOwnerForward
-    ? '❌ Reply to a view-once message!\\nUsage: .vv2 (reply to view-once)'
-    : '❌ Reply to a view-once message!\\nUsage: .vv (reply to view-once)');
+    ? '❌ Reply to a view-once message!\nUsage: .vv2 (reply to view-once)'
+    : '❌ Reply to a view-once message!\nUsage: .vv (reply to view-once)');
 
   const original = quoted.message;
   const payload = unwrapMessage(original);
@@ -105,7 +105,7 @@ module.exports = async function viewOnceCommand(ctx) {
   try {
     const media = await downloadVO(ctx, original, mediaMessage, image ? 'image' : 'video');
     if (isOwnerForward) await sock.sendMessage(target, {
-      text: `VIEW ONCE FORWARDED\\nFrom: +${jidToNum(sender)}\\nChat: ${jid}`
+      text: `VIEW ONCE FORWARDED\nFrom: +${jidToNum(sender)}\nChat: ${jid}`
     });
     const outgoing = image
       ? { image: media, caption: image.caption || `Powered by ${botName} 🔥`, mimetype: image.mimetype || 'image/jpeg' }
