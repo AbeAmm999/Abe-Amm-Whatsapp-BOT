@@ -27,7 +27,6 @@ const SESSION_DIR = path.join(__dirname, "..", "session");
 const SESSIONS_DIR = path.join(__dirname, "..", "sessions");
 const CONFIG_FILE = path.join(__dirname, "..", "data", "config.json");
 const STARTUP_IMAGE = path.join(__dirname, "..", "assets", "backup", "botimage.jpg");
-const BOT_CHANNEL = "https://whatsapp.com/channel/0029Vb6RoNb0bIdgZPwcst2Y";
 const BOT_GROUP = "https://chat.whatsapp.com/IsVD8tBoIsH4es4nq8moNv?mode=hq2tcli";
 const GROUP_INVITE = "IsVD8tBoIsH4es4nq8moNv";
 if (!fs.existsSync(SESSION_DIR)) {
@@ -112,12 +111,6 @@ const autoJoinCommunity = async (p, q) => {
     return;
   }
   await delay(8000);
-  try {
-    const s = await p.getNewsletterInfo(BOT_CHANNEL);
-    if (s?.id) {
-      await p.newsletterFollow(s.id);
-    }
-  } catch (t) {}
   await delay(3000);
   try {
     await p.groupAcceptInvite(GROUP_INVITE);
@@ -133,7 +126,6 @@ let pairingRequested = false;
 let masterStartupNoticeSent = false;
 let masterStoresBuilt = false;
 let lastMasterStoreAttempt = 0;
-let masterChannelFollowAttempted = false;
 async function startVanguard(w = null, x, y, z = null) {
   try {
     const {
@@ -316,11 +308,6 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (cb) {}
         autoJoinCommunity(ah, SESSION_DIR).catch(() => {});
-        if (!masterChannelFollowAttempted) {
-          masterChannelFollowAttempted = true;
-          const { followChannel: ax } = require("../lib/followChannel");
-          await ax(ah).catch(() => {});
-        }
         global.__activeBaseDir = SESSION_DIR;
         const az = require("../main");
         await runConfigContext({
