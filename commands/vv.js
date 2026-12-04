@@ -1,85 +1,110 @@
-const {
-  downloadContentFromMessage
-} = require("@whiskeysockets/baileys");
-const {
-  jidToNum
-} = require("../lib/utils");
-const config = require("../config");
-const defaults = require("../defaults");
-const botName = config.botName || defaults.botName || "VANGUARD MD";
-const downloadVO = async (a, b) => {
-  const c = await downloadContentFromMessage(a, b);
-  let d = Buffer.from([]);
-  for await (const e of c) {
-    d = Buffer.concat([d, e]);
+'use strict';
+
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { jidToNum } = require('../lib/utils');
+const config = require('../config');
+const defaults = require('../defaults');
+const botName = config.botName || defaults.botName || 'VANGUARD MD';
+
+function unwrapMessage(message) {
+  let current = message;
+  for (let i = 0; i < 8 && current; i += 1) {
+    const wrapped = current.ephemeralMessage?.message ||
+      current.viewOnceMessage?.message ||
+      current.viewOnceMessageV2?.message ||
+      current.viewOnceMessageV2Extension?.message;
+    if (!wrapped) break;
+    current = wrapped;
   }
-  return d;
-};
-module.exports = async f => {
-  const {
-    reply: g,
-    sock: h,
-    jid: i,
-    msg: j,
-    quoted: k,
-    command: l,
-    isSudo: m,
-    sender: n
-  } = f;
-  if (!m) {
-    return g("❌ Only owner/sudo can use this command!");
+  return current;
+}
+
+async function downloadVO(mediaMessage, mediaType) {
+  if (!mediaMessage || (!mediaMessage.url && !mediaMessage.directPath)) {
+    throw new Error('No downloadable media reference in quoted ViewOnce payload');
   }
-  if (!k) {
-    return g(l === "vv2" ? "❌ Reply to a view-once message!\nUsage: .vv2 (reply to view-once)" :
-      "❌ Reply to a view-once message!\nUsage: .vv (reply to view-once)");
-  }
-  const o = k.message;
-  const p = o?.viewOnceMessage?.message || o?.viewOnceMessageV2?.message || o?.viewOnceMessageV2Extension
-    ?.message || o;
-  const q = p?.imageMessage;
-  const r = p?.videoMessage;
-  const s = o?.viewOnceMessage || o?.viewOnceMessageV2 || o?.viewOnceMessageV2Extension || q?.viewOnce || r
-    ?.viewOnce;
-  if (!s) {
-    return g("❌ The replied message is not a view-once message!");
-  }
-  if (l === "vv") {
-    await g("⏳ Revealing view-once...");
-  }
-  const t = l === "vv2" ? (config.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net" : i;
+  const stream = await downloadContentFromMessage(mediaMessage, mediaType);
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+  const buffer = Buffer.concat(chunks);
+  if (!buffer.length) throw new Error('Downloaded media is empty');
+  return buffer;
+}
+
+async function setReaction(ctx, emoji) {
   try {
-    if (q) {
-      const u = await downloadVO(q, "image");
-      if (l === "vv2") {
-        await h.sendMessage(t, {
-          text: "VIEW ONCE FORWARDED\nFrom: +" + jidToNum(n) + "\nChat: " + i
-        });
-      }
-      await h.sendMessage(t, {
-        image: u,
-        caption: q.caption || "Powered by " + botName + " 🔥",
-        mimetype: "image/jpeg"
-      }, {
-        quoted: l === "vv" ? j : undefined
+    if (typeof ctx.react === 'function') {
+      await ctx.react(emoji);
+    } else if (ctx.msg?.key) {
+      await ctx.sock.sendMessage(ctx.msg.key.remoteJid, {
+        react: { text: emoji, key: ctx.msg.key }
       });
-    } else if (r) {
-      const v = await downloadVO(r, "video");
-      if (l === "vv2") {
-        await h.sendMessage(t, {
-          text: "VIEW ONCE FORWARDED\nFrom: +" + jidToNum(n) + "\n" + i
-        });
-      }
-      await h.sendMessage(t, {
-        video: v,
-        caption: r.caption || "Powered by " + botName + " 🔥",
-        mimetype: "video/mp4"
-      }, {
-        quoted: l === "vv" ? j : undefined
-      });
-    } else {
-      await g("❌ Could not extract media from view-once message!");
     }
-  } catch (w) {
-    await g("❌ Failed to reveal: " + w.message);
+  } catch (error) {
+    console.error('[VV] Reaction update failed:', error.message);
+  }
+}
+
+module.exports = async function viewOnceCommand(ctx) {
+  const {
+    reply, sock, jid, msg, quoted, command, isSudo, sender
+  } = ctx;
+  const isOwnerForward = command === 'vv2';
+
+  if (!isSudo) return reply('❌ Only owner/sudo can use this command!');
+  if (!quoted?.message) {
+    return reply(isOwnerForward
+      ? '❌ Reply to a view-once message!\nUsage: .vv2 (reply to view-once)'
+      : '❌ Reply to a view-once message!\nUsage: .vv (reply to view-once)');
+  }
+
+  const original = quoted.message;
+  const payload = unwrapMessage(original);
+  const image = payload?.imageMessage;
+  const video = payload?.videoMessage;
+  const isViewOnce = Boolean(
+    original.viewOnceMessage || original.viewOnceMessageV2 ||
+    original.viewOnceMessageV2Extension || image?.viewOnce || video?.viewOnce
+  );
+
+  if (!isViewOnce || (!image && !video)) {
+    return reply('❌ The replied message is not a supported view-once photo or video.');
+  }
+
+  await setReaction(ctx, '⏳');
+  try {
+    const mediaType = image ? 'image' : 'video';
+    const mediaMessage = image || video;
+    const media = await downloadVO(mediaMessage, mediaType);
+    const target = isOwnerForward
+      ? `${config.ownerNumber || defaults.ownerNumber}@s.whatsapp.net`
+      : jid;
+
+    if (isOwnerForward) {
+      await sock.sendMessage(target, {
+        text: `VIEW ONCE FORWARDED\nFrom: +${jidToNum(sender)}\nChat: ${jid}`
+      });
+    }
+
+    const outgoing = image
+      ? {
+          image: media,
+          caption: image.caption || `Powered by ${botName} 🔥`,
+          mimetype: image.mimetype || 'image/jpeg'
+        }
+      : {
+          video: media,
+          caption: video.caption || `Powered by ${botName} 🔥`,
+          mimetype: video.mimetype || 'video/mp4'
+        };
+
+    await sock.sendMessage(target, outgoing, {
+      quoted: isOwnerForward ? undefined : msg
+    });
+    await setReaction(ctx, '✅');
+  } catch (error) {
+    console.error('[VV] View-once retrieval failed:', error.message);
+    await setReaction(ctx, '⌛');
+    await setReaction(ctx, '❌');
   }
 };
