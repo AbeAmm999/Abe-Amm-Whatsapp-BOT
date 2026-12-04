@@ -7,7 +7,7 @@
   const c = require("path");
   const d = c.join(__dirname, "node_modules", "@whiskeysockets", "baileys");
   if (!b.existsSync(d)) {
-    console.log("[36m[VANGUARD MD][0m Dependencies not found. Installing...");
+    console.log("[36m[ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿][0m Dependencies not found. Installing...");
     try {
       a("npm install --legacy-peer-deps", {
         stdio: "inherit",
@@ -34,7 +34,7 @@ const healthPort = Number(process.env.PORT || 3000);
 const healthServer = http.createServer((req, res) => {
   if (req.url === "/" || req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ status: "ok", service: "vanguard-md" }));
+    res.end(JSON.stringify({ status: "ok", service: "abe-amm-bot" }));
     return;
   }
   res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
@@ -76,8 +76,8 @@ ffmpeg.setFfmpegPath(ffmpegBinary);
 // Use the system ffprobe when available; ffmpeg-static does not bundle ffprobe.
 ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "ffprobe");
 process.env.NEWSLETTER_ID = "120363401831624774@newsletter";
-process.env.NEWSLETTER_NAME = "VANGUARD MD";
-process.env.NEWSLETTER_ACCESSIBILITY_TEXT = "@VANGUARDMD";
+process.env.NEWSLETTER_NAME = "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿";
+process.env.NEWSLETTER_ACCESSIBILITY_TEXT = "@AbeAmm";
 const originalLog = console.log;
 const originalError = console.error;
 const originalWarn = console.warn;
