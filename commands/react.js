@@ -26,18 +26,40 @@ async function manualStickerReaction(ctx) {
 
 function showSettings(ctx) {
   const s = stickerReaction.settings()
-  const groupValue = s.groupModes?.[ctx.jid]
+  const saved = stickerReaction.saved()
+  const ownSaved = Array.isArray(saved[ctx.sender]) ? saved[ctx.sender].length : 0
+  const totalSaved = Object.values(saved).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0)
+  const status = value => value === true ? 'ON' : 'OFF'
+  const groups = Object.entries(s.groupModes || {}).filter(([,v]) => v === true).map(([id]) => id)
+  const chats = Object.entries(s.chatModes || {}).filter(([,v]) => v === true).map(([id]) => id)
   return ctx.reply(
-    '🎭 STICKER REACTION SETTINGS\n' +
-    'ALL: ' + (s.enabled?.all ? 'ON' : 'OFF') + '\n' +
-    'PRIVATE: ' + (s.enabled?.private ? 'ON' : 'OFF') + '\n' +
-    'GROUPS: ' + (s.enabled?.groups ? 'ON' : 'OFF') + '\n' +
-    'Current group: ' + (groupValue === true ? 'ON' : groupValue === false ? 'OFF' : 'INHERIT') + '\n' +
-    'Stickers per incoming message: ' + (s.perMessage || 1) + '\n' +
-    'ALL mode count: ' + (s.allCount || 1) + '\n' +
-    'Selected groups: ' + (Object.entries(s.groupModes || {}).filter(([,v]) => v === true).map(([k]) => k).join(', ') || 'None') + '\n' +
-    'Selected private chats: ' + (Object.entries(s.chatModes || {}).filter(([,v]) => v === true).map(([k]) => k).join(', ') || 'None') + '\n' +
-    'Keywords: ' + ((s.keywords || []).join(', ') || 'None')
+    '🎭 STICKER REACTION — SETTINGS\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '📦 SAVED STICKERS\\n' +
+    'Your saved stickers: ' + ownSaved + '\\n' +
+    'Total saved by all users: ' + totalSaved + '\\n' +
+    'Valid stickers available: ' + stickerReaction.getStickers().length + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '⚙️ GLOBAL MODES\\n' +
+    'ALL: ' + status(s.enabled?.all) + '\\n' +
+    'PRIVATE: ' + status(s.enabled?.private) + '\\n' +
+    'GROUPS: ' + status(s.enabled?.groups) + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '🎯 REACTION QUANTITY\\n' +
+    'Automatic (ASR): ' + (s.perMessage || 1) + '\\n' +
+    'Random (SRR): ' + (s.randomCount || 1) + '\\n' +
+    'ALL mode count: ' + (s.allCount || 1) + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '👥 SELECTED GROUPS (' + groups.length + ')\\n' +
+    (groups.map((id,i) => (i+1) + '. ' + id + ' — ON').join('\\n') || 'None') + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '💬 SELECTED PRIVATE CHATS (' + chats.length + ')\\n' +
+    (chats.map((id,i) => (i+1) + '. ' + id + ' — ON').join('\\n') || 'None') + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    '🔎 SRC KEYWORDS (' + (s.keywords || []).length + ')\\n' +
+    ((s.keywords || []).join(', ') || 'None') + '\\n' +
+    '━━━━━━━━━━━━━━━━━━\\n' +
+    'Use .SRM OFF to disable all modes and selected targets.'
   )
 }
 
