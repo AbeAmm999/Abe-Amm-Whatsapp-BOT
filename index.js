@@ -7,7 +7,7 @@
   const c = require("path");
   const d = c.join(__dirname, "node_modules", "@whiskeysockets", "baileys");
   if (!b.existsSync(d)) {
-    console.log("[36m[ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿][0m Dependencies not found. Installing...");
+    console.log("[36m[VANGUARD MD][0m Dependencies not found. Installing...");
     try {
       a("npm install --legacy-peer-deps", {
         stdio: "inherit",
@@ -27,25 +27,6 @@ require("./lib/noisesilencer");
 const path = require("path");
 const fs = require("fs");
 const logger = require("./lib/logger");
-const http = require("http");
-
-// Render Web Service health endpoint; exposes no bot credentials or controls.
-const healthPort = Number(process.env.PORT || 3000);
-const healthServer = http.createServer((req, res) => {
-  if (req.url === "/" || req.url === "/health") {
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ status: "ok", service: "abe-amm-bot" }));
-    return;
-  }
-  res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
-  res.end(JSON.stringify({ status: "not_found" }));
-});
-healthServer.listen(healthPort, "0.0.0.0", () => {
-  logger.info("[HEALTH] HTTP health endpoint listening on port " + healthPort);
-});
-healthServer.on("error", error => {
-  logger.error("[HEALTH] HTTP server error:", error.message);
-});
 const myTmp = path.join(__dirname, "tmp");
 if (!fs.existsSync(myTmp)) {
   fs.mkdirSync(myTmp, {
@@ -76,8 +57,8 @@ ffmpeg.setFfmpegPath(ffmpegBinary);
 // Use the system ffprobe when available; ffmpeg-static does not bundle ffprobe.
 ffmpeg.setFfprobePath(process.env.FFPROBE_PATH || "ffprobe");
 process.env.NEWSLETTER_ID = "120363401831624774@newsletter";
-process.env.NEWSLETTER_NAME = "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿";
-process.env.NEWSLETTER_ACCESSIBILITY_TEXT = "@AbeAmm";
+process.env.NEWSLETTER_NAME = "VANGUARD MD";
+process.env.NEWSLETTER_ACCESSIBILITY_TEXT = "@VANGUARDMD";
 const originalLog = console.log;
 const originalError = console.error;
 const originalWarn = console.warn;
@@ -105,60 +86,28 @@ console.warn = (...q) => {
   }
   originalWarn.apply(console, q);
 };
-// Load command modules from the standard flat commands/ directory.
-// Command files are kept directly inside commands/ so their ../lib imports resolve normally.
-const commandDir = path.join(__dirname, "commands");
-const commands = {};
-const loadedCommandNames = new Set();
-let discoveredCommandCount = 0;
-let loadedCommandCount = 0;
-let failedCommandCount = 0;
-let duplicateCommandCount = 0;
-
-let commandFiles = [];
-try {
-  commandFiles = fs.readdirSync(commandDir, { withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith(".js"))
-    .map(entry => path.join(commandDir, entry.name))
-    .sort((a, b) => a.localeCompare(b));
-} catch (error) {
-  logger.error("Command loader cannot read commands/: " + error.message);
+const commandsPath = path.join(__dirname, "commands");
+if (!fs.existsSync(commandsPath)) {
+  throw new Error("Commands folder not found: " + commandsPath);
 }
-
-discoveredCommandCount = commandFiles.length;
-logger.info("Command loader scanning standard folder: commands/");
-
-for (const fullPath of commandFiles) {
-  const commandName = path.basename(fullPath, ".js");
-  const relativeFile = path.relative(__dirname, fullPath);
-
-  if (loadedCommandNames.has(commandName)) {
-    duplicateCommandCount++;
-    logger.warn("SKIP: Duplicate command name " + commandName + " at " + relativeFile);
-    continue;
-  }
-
+const commands = {};
+const commandFiles = fs.readdirSync(commandsPath).filter(r => r.endsWith(".js"));
+for (const file of commandFiles) {
+  const fullPath = path.join(commandsPath, file);
   try {
     const plugin = require(fullPath);
-    commands[commandName] = plugin;
-    loadedCommandNames.add(commandName);
-    loadedCommandCount++;
-    logger.info("Loaded: " + commandName + " (" + relativeFile + ")");
-  } catch (error) {
-    failedCommandCount++;
-    logger.error("SKIP: Failed to load " + relativeFile);
+    commands[path.basename(file, ".js")] = plugin;
+    logger.info("Loaded: " + path.basename(file, ".js"));
+  } catch (s) {
+    logger.error("SKIP: Failed to load " + file);
     logger.error("Path: " + fullPath);
-    logger.error(error.stack || error.message);
+    logger.error(s.stack);
   }
 }
-
-logger.info(
-  "Command loader summary: " +
-  discoveredCommandCount + " discovered, " +
-  loadedCommandCount + " loaded, " +
-  failedCommandCount + " failed, " +
-  duplicateCommandCount + " duplicate names skipped."
-);
+// Sticker Reaction aliases all point to the single commands/react.js router.
+for (const alias of ["sr", "usr", "ssr", "lsr", "rsr", "srm", "asr", "src"]) {
+  commands[alias] = commands.react;
+}
 const BotManager = require("./functions/botManager");
 const {
   startMasterSession
