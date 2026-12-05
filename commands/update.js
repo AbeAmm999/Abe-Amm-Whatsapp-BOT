@@ -11,8 +11,6 @@ const execFileAsync = promisify(execFile);
 const OWNER = "AbeAmm999";
 const REPO = "Abe-Amm-Whatsapp-BOT";
 const BRANCH = "main";
-const RAW_GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || process.env.GITHUB_PAT || process.env.GH_PAT || process.env.GITHUB_ACCESS_TOKEN || process.env.GIT_ACCESS_TOKEN || "";
-const GITHUB_TOKEN = String(RAW_GITHUB_TOKEN).trim().replace(/^Bearer\s+/i, "").replace(/^["\']|["\']$/g, "");
 const ROOT = path.resolve(__dirname, "..");
 const MARKER = path.join(ROOT, ".vanguard-update.json");
 
@@ -30,12 +28,11 @@ module.exports = async function updateCommand(ctx) {
   if (!isMaster) return reply("❌ *Master Bot Only:* Update is restricted to the master bot.");
   if (!isSudo) return reply("❌ Command restricted to Owner/Sudo only!");
 
-  const status = await sock.sendMessage(jid, { text: "⏳ Checking GitHub for ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ updates..." }, { quoted: msg });
+  const status = await sock.sendMessage(jid, { text: "⏳ Checking GitHub for Vanguard MD updates..." }, { quoted: msg });
   const edit = async text => sock.sendMessage(jid, { text, edit: status.key });
 
   let workDir;
   try {
-    // Public repositories can be checked and downloaded without a GitHub token.
     const latest = await fetchJSON("https://api.github.com/repos/" + OWNER + "/" + REPO + "/commits/" + BRANCH);
     const latestSha = latest && latest.sha;
     if (!latestSha) throw new Error("GitHub did not return the latest commit.");
@@ -43,7 +40,7 @@ module.exports = async function updateCommand(ctx) {
     let installedSha = null;
     try { installedSha = JSON.parse(fs.readFileSync(MARKER, "utf8")).sha || null; } catch (_) {}
 
-    if (installedSha === latestSha) return edit("✅ ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ is already up to date.");
+    if (installedSha === latestSha) return edit("✅ Vanguard MD is already up to date.");
 
     await edit("⬇️ New GitHub update found. Downloading files...");
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), "vanguard-update-"));
@@ -62,7 +59,7 @@ module.exports = async function updateCommand(ctx) {
 
     if (oldPackage !== newPackage) {
       await edit("📦 Source updated. Installing changed dependencies; this may take a few minutes...");
-      await execFileAsync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund", "--legacy-peer-deps"], {
+      await execFileAsync("npm", ["install", "--omit=dev", "--no-audit", "--no-fund"], {
         cwd: ROOT,
         timeout: 600000,
         maxBuffer: 10 * 1024 * 1024
@@ -76,7 +73,7 @@ module.exports = async function updateCommand(ctx) {
       branch: BRANCH
     }, null, 2));
 
-    await edit("✅ ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ files updated from GitHub.\n♻️ Restarting now to load the new version...\n\nYour panel session and local configuration were preserved.");
+    await edit("✅ Vanguard MD files updated from GitHub.\n♻️ Restarting now to load the new version...\n\nYour panel session and local configuration were preserved.");
     setTimeout(() => process.exit(1), 3000);
   } catch (error) {
     const message = error && error.message ? error.message : String(error);
@@ -108,35 +105,14 @@ function readFileIfExists(file) {
   try { return fs.readFileSync(file, "utf8"); } catch (_) { return null; }
 }
 
-function githubHeaders(url) {
-  const hostname = new URL(url).hostname;
-  const headers = { "User-Agent": "AbeAmm-Updater" };
-  if (hostname === "api.github.com") headers.Accept = "application/vnd.github+json";
-  if (GITHUB_TOKEN && (hostname === "api.github.com" || hostname === "codeload.github.com")) {
-    headers.Authorization = "Bearer " + GITHUB_TOKEN;
-  }
-  return headers;
-}
-
 function fetchJSON(url) {
   return new Promise((resolve, reject) => {
     https.get(url, {
-      headers: githubHeaders(url)
+      headers: { "User-Agent": "VanguardMD-Updater", "Accept": "application/vnd.github+json" }
     }, response => {
       if (response.statusCode !== 200) {
-        const code = response.statusCode;
-        let errorBody = "";
-        response.setEncoding("utf8");
-        response.on("data", chunk => errorBody += chunk);
-        response.on("end", () => {
-          let detail = "";
-          try { detail = JSON.parse(errorBody).message || ""; } catch (_) {}
-          if (code === 404) {
-            return reject(new Error("GitHub returned HTTP 404. The repository or branch may not be publicly accessible, or the configured token may lack access to " + OWNER + "/" + REPO + ". Check that the panel token has read access to this repository and is stored without the word Bearer."));
-          }
-          reject(new Error("GitHub API returned HTTP " + code + (detail ? ": " + detail : "") + "."));
-        });
-        return;
+        response.resume();
+        return reject(new Error("GitHub API returned HTTP " + response.statusCode + "."));
       }
       let body = "";
       response.setEncoding("utf8");
@@ -151,7 +127,7 @@ function fetchJSON(url) {
 
 function downloadFile(url, destination, redirects = 5) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: githubHeaders(url) }, response => {
+    https.get(url, { headers: { "User-Agent": "VanguardMD-Updater" } }, response => {
       if ([301, 302, 303, 307, 308].includes(response.statusCode) && response.headers.location) {
         response.resume();
         if (redirects <= 0) return reject(new Error("Too many GitHub download redirects."));
