@@ -183,6 +183,17 @@ async function setAutomaticCount(ctx) {
   return ctx.reply('Automatic Sticker Reaction set to ' + n + ' saved sticker(s) per incoming message.')
 }
 
+async function setRandomReactionCount(ctx) {
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can change random Sticker Reaction quantity.')
+  const n = Number(ctx.args?.[0])
+  if (!Number.isInteger(n) || n < 1 || n > 10) return ctx.reply('Usage: .SRR 1-10')
+  const s = stickerReaction.settings()
+  s.randomCount = n
+  s.randomRotation = {}
+  stickerReaction.write(stickerReaction.FILE, s)
+  return ctx.reply('🎲 Random Sticker Reaction set to ' + n + ' different saved sticker(s) per incoming message. Stickers rotate without repeating until the saved collection has been used.')
+}
+
 function parseSrcKeywords(raw) {
   return String(raw || '').split(',').map(v => v.trim()).filter(Boolean)
 }
@@ -214,6 +225,7 @@ async function commandRouter(ctx) {
     case 'rsr': return removeSavedStickers(ctx)
     case 'srm': return setReactionMode(ctx)
     case 'asr': return setAutomaticCount(ctx)
+    case 'srr': return setRandomReactionCount(ctx)
     case 'src': return addKeyword(ctx)
     case 'react':
     default: return runLegacyReact(ctx)
