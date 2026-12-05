@@ -40,7 +40,7 @@ function showSettings(ctx) {
     .map(([jid]) => `group ${jid}`)
   const selectedChats = Object.entries(s.chatModes || {})
     .filter(([, enabled]) => enabled === true)
-    .map(([jid]) => `chat ${String(jid).replace(/@s\\.whatsapp\\.net$/, '')}`)
+    .map(([jid]) => `chat ${String(jid).replace(/@s\.whatsapp\.net$/, '')}`)
   const keywords = Array.isArray(s.keywords)
     ? s.keywords.map(value => String(value).trim()).filter(Boolean)
     : []
