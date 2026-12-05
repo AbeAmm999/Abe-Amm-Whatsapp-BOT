@@ -26,41 +26,45 @@ async function manualStickerReaction(ctx) {
 
 function showSettings(ctx) {
   const s = stickerReaction.settings()
-  const saved = stickerReaction.saved()
-  const ownSaved = Array.isArray(saved[ctx.sender]) ? saved[ctx.sender].length : 0
-  const totalSaved = Object.values(saved).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0)
-  const status = value => value === true ? 'ON' : 'OFF'
-  const groups = Object.entries(s.groupModes || {}).filter(([,v]) => v === true).map(([id]) => id)
-  const chats = Object.entries(s.chatModes || {}).filter(([,v]) => v === true).map(([id]) => id)
-  return ctx.reply(
-    '🎭 STICKER REACTION — SETTINGS\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '📦 SAVED STICKERS\\n' +
-    'Your saved stickers: ' + ownSaved + '\\n' +
-    'Total saved by all users: ' + totalSaved + '\\n' +
-    'Valid stickers available: ' + stickerReaction.getStickers().length + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '⚙️ GLOBAL MODES\\n' +
-    'ALL: ' + status(s.enabled?.all) + '\\n' +
-    'PRIVATE: ' + status(s.enabled?.private) + '\\n' +
-    'GROUPS: ' + status(s.enabled?.groups) + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '🎯 REACTION QUANTITY\\n' +
-    'Automatic (ASR): ' + (s.perMessage || 1) + '\\n' +
-    'Random (SRR): ' + (s.randomCount || 1) + '\\n' +
-    'ALL mode count: ' + (s.allCount || 1) + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '👥 SELECTED GROUPS (' + groups.length + ')\\n' +
-    (groups.map((id,i) => (i+1) + '. ' + id + ' — ON').join('\\n') || 'None') + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '💬 SELECTED PRIVATE CHATS (' + chats.length + ')\\n' +
-    (chats.map((id,i) => (i+1) + '. ' + id + ' — ON').join('\\n') || 'None') + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    '🔎 SRC KEYWORDS (' + (s.keywords || []).length + ')\\n' +
-    ((s.keywords || []).join(', ') || 'None') + '\\n' +
-    '━━━━━━━━━━━━━━━━━━\\n' +
-    'Use .SRM OFF to disable all modes and selected targets.'
-  )
+  const currentJid = String(ctx.jid || '').replace(/:[0-9]+@/, '@')
+  const currentMode = ctx.fromGroup || currentJid.endsWith('@g.us') ? 'Group' : 'Private'
+  const savedCount = stickerReaction.getStickers().length
+  const configuredCount = Number(s.allCount) > 1
+    ? s.allCount
+    : Number(s.randomCount) > 1
+      ? s.randomCount
+      : Number(s.perMessage) || Number(s.allCount) || 1
+
+  const selectedGroups = Object.entries(s.groupModes || {})
+    .filter(([, enabled]) => enabled === true)
+    .map(([jid]) => `group ${jid}`)
+  const selectedChats = Object.entries(s.chatModes || {})
+    .filter(([, enabled]) => enabled === true)
+    .map(([jid]) => `chat ${String(jid).replace(/@s\\.whatsapp\\.net$/, '')}`)
+  const keywords = Array.isArray(s.keywords)
+    ? s.keywords.map(value => String(value).trim()).filter(Boolean)
+    : []
+
+  const message = `🎭 STICKER REACTION SETTINGS
+
+ALL: ${s.enabled?.all ? 'ON' : 'OFF'}
+PRIVATE: ${s.enabled?.private ? 'ON' : 'OFF'}
+GROUPS: ${s.enabled?.groups ? 'ON' : 'OFF'}
+
+Current Mode :
+( ${currentMode} )
+Sticker Saved :
+( ${savedCount} total saved stickers )
+Stickers per incoming message :
+( ${configuredCount} )
+Selected groups :
+( ${selectedGroups.join(', ')} )
+Selected private chats :
+( ${selectedChats.join(', ')} )
+Keywords :
+( ${keywords.join(', ')} )`
+
+  return ctx.reply(message)
 }
 
 async function removeStickerReaction(ctx) {
