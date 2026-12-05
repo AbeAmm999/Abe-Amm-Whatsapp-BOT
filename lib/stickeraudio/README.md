@@ -10,7 +10,7 @@ The `.sa` command is loaded automatically from `commands/sa.js` by the existing 
 - Reply to a visual message with `.sa`, then reply to an audio message with `.sa` (or the reverse) to combine them. The saved selection expires after one minute.
 - Use `.sa cancel` to clear a saved selection.
 
-Audio is converted to mono OGG/Opus and trimmed to a maximum of 60 seconds. Image-based stickers are converted to animated WebP so they can carry sound-sticker audio.
+Text-to-speech automatically selects Malay for text containing common Malay words; otherwise it uses English. Audio is converted to OGG/Opus at 48 kHz and 64 kbps, preserving the source's mono/stereo channel layout, with a 20 ms Opus frame duration, and trimmed to a maximum of 60 seconds. Video stickers are trimmed to the encoded audio duration so the visual and sound tracks stay aligned. Image-based stickers use a short, continuously looping WebP animation while the attached audio plays.
 
 The implementation uses the existing `@whiskeysockets/baileys` alias (`@itsliaaa/baileys`) media uploader and raw-message relay APIs. Actual sound playback depends on WhatsApp client support for sound stickers and cannot be guaranteed by a static code test.
 
@@ -18,4 +18,4 @@ The implementation uses the existing `@whiskeysockets/baileys` alias (`@itsliaaa
 Sound Sticker output is compressed before sending. Video and image-based sticker WebP output targets 450 KB; sending is stopped with a clear error if the final sticker exceeds 500 KB.
 
 
-Video sticker conversion starts at 15 FPS for up to 60 seconds. It reduces quality and resolution before lowering frame rate, then progressively lowers FPS only when required to fit the size budget. Frame rate is reduced only as a last resort, down to 1 FPS only for oversized clips.
+Video sticker conversion starts at 15 FPS and reduces quality and resolution before lowering frame rate when required to fit the size budget. The conversion duration follows the actual encoded audio duration, rather than independently running for 60 seconds.
