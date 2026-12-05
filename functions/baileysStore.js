@@ -172,55 +172,16 @@ function updateStore(az, ba, bb, bc) {
   fs.writeFileSync(getAdminsFile(az, ba), JSON.stringify(bf, null, 2));
 }
 async function buildAllStores(bn, bo) {
-  const storeRoot = getStoreDir(bo);
-  const syncStateFile = path.join(storeRoot, ".full-sync-state.json");
-  const now = Date.now();
-  let state = {};
   try {
-    state = JSON.parse(fs.readFileSync(syncStateFile, "utf8")) || {};
-  } catch (_) {}
-
-  // A full group snapshot is expensive and can be rate-limited by WhatsApp.
-  // Persist the cooldown so rapid socket/process restarts cannot repeat it.
-  const cooldownUntil = Number(state.cooldownUntil || 0);
-  if (cooldownUntil > now) {
-    console.log("[BaileysStore] Full group sync skipped; cooldown active until " +
-      new Date(cooldownUntil).toISOString());
-    return null;
-  }
-
-  try {
-    fs.mkdirSync(storeRoot, { recursive: true });
     const bp = await bn.groupFetchAllParticipating();
     const bq = Object.keys(bp);
     for (const br of bq) {
       const bs = bp[br];
       saveGroupStore(bo, br, bs.participants || []);
     }
-    fs.writeFileSync(syncStateFile, JSON.stringify({
-      lastSuccessAt: Date.now(),
-      cooldownUntil: Date.now() + 30 * 60 * 1000
-    }, null, 2));
     console.log("[BaileysStore] Built stores for " + bq.length + " groups");
-    return bp;
   } catch (bt) {
-    const message = String(bt && bt.message || bt);
-    const rateLimited = /rate.?limit|over.?limit|429|too many requests/i.test(message);
-    const cooldownMs = rateLimited ? 30 * 60 * 1000 : 5 * 60 * 1000;
-    try {
-      fs.mkdirSync(storeRoot, { recursive: true });
-      fs.writeFileSync(syncStateFile, JSON.stringify({
-        lastError: message.slice(0, 300),
-        lastErrorAt: Date.now(),
-        cooldownUntil: Date.now() + cooldownMs
-      }, null, 2));
-    } catch (_) {}
-    if (rateLimited) {
-      console.warn("[BaileysStore] WhatsApp rate limit reached; keeping cached group data and pausing full sync for 30 minutes.");
-    } else {
-      console.warn("[BaileysStore] Full group sync failed; keeping cached group data. Retry cooldown: 5 minutes. " + message);
-    }
-    return null;
+    console.error("[BaileysStore] buildAllStores error:", bt.message);
   }
 }
 module.exports = {

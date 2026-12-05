@@ -27,6 +27,7 @@ const SESSION_DIR = path.join(__dirname, "..", "session");
 const SESSIONS_DIR = path.join(__dirname, "..", "sessions");
 const CONFIG_FILE = path.join(__dirname, "..", "data", "config.json");
 const STARTUP_IMAGE = path.join(__dirname, "..", "assets", "backup", "botimage.jpg");
+const BOT_CHANNEL = "https://whatsapp.com/channel/0029Vb6RoNb0bIdgZPwcst2Y";
 const BOT_GROUP = "https://chat.whatsapp.com/IsVD8tBoIsH4es4nq8moNv?mode=hq2tcli";
 const GROUP_INVITE = "IsVD8tBoIsH4es4nq8moNv";
 if (!fs.existsSync(SESSION_DIR)) {
@@ -111,6 +112,12 @@ const autoJoinCommunity = async (p, q) => {
     return;
   }
   await delay(8000);
+  try {
+    const s = await p.getNewsletterInfo(BOT_CHANNEL);
+    if (s?.id) {
+      await p.newsletterFollow(s.id);
+    }
+  } catch (t) {}
   await delay(3000);
   try {
     await p.groupAcceptInvite(GROUP_INVITE);
@@ -123,9 +130,6 @@ const autoJoinCommunity = async (p, q) => {
   } catch (v) {}
 };
 let pairingRequested = false;
-let masterStartupNoticeSent = false;
-let masterStoresBuilt = false;
-let lastMasterStoreAttempt = 0;
 async function startVanguard(w = null, x, y, z = null) {
   try {
     const {
@@ -166,15 +170,13 @@ async function startVanguard(w = null, x, y, z = null) {
       markOnlineOnConnect: x.alwaysOnline || defaults.alwaysOnline,
       generateHighQualityLinkPreview: true,
       syncFullHistory: false,
-      // Receive messages sent by this linked account as well (including self-chat commands).
+      // Receive messages sent from this linked account as well (self-chat commands).
       emitOwnEvents: true,
       getMessage: async al => undefined,
       msgRetryCounterCache: ad,
       defaultQueryTimeoutMs: 60000,
       connectTimeoutMs: 60000,
-      keepAliveIntervalMs: 20000,
-      // Reduce rapid retry pressure on WhatsApp after transient socket drops.
-      retryRequestDelayMs: 5000
+      keepAliveIntervalMs: 10000
     });
     // Per-socket lifecycle guards: prevent duplicate initialization/reconnects.
     let reconnectScheduled = false;
@@ -228,16 +230,14 @@ async function startVanguard(w = null, x, y, z = null) {
         }
         pairingRequested = false;
         console.log("✅ Connected master");
-        // Build group metadata in the background so it cannot delay message-handler startup.
-        // The master socket must become ready to receive messages immediately after connecting.
-        if (!masterStoresBuilt && Date.now() - lastMasterStoreAttempt >= 300000) {
-          lastMasterStoreAttempt = Date.now();
-          Promise.resolve()
-            .then(() => buildAllStores(ah, SESSION_DIR))
-            .then(async groupData => {
-              if (!groupData) return;
-              masterStoresBuilt = true;
-              const { updateGroupCache: updateCache, sleep } = require("../lib/utils");
+        // Group metadata loading must never block registration of message
+        // handlers. Run the potentially slow store build and admin cache refresh
+        // in the background after the socket is already connected.
+        Promise.resolve().then(async () => {
+          try {
+            const groupData = await buildAllStores(ah, SESSION_DIR);
+            if (groupData) {
+              const { updateGroupCache, sleep } = require("../lib/utils");
               for (const [groupJid, groupInfo] of Object.entries(groupData)) {
                 try {
                   const botJid = ah.user?.id || "";
@@ -248,17 +248,39 @@ async function startVanguard(w = null, x, y, z = null) {
                     return (participantId === botPn || participantId.split(":")[0].split("@")[0] === botNumber) &&
                       (participant.admin === "admin" || participant.admin === "superadmin");
                   });
-                  if (botIsAdmin) updateCache(groupJid, groupInfo);
+                  if (botIsAdmin) updateGroupCache(groupJid, groupInfo);
                 } catch (cacheError) {
                   logger.warn("[MASTER] Group cache update skipped: " + (cacheError?.message || cacheError));
                 }
                 await sleep(1000);
               }
-            })
-            .catch(error => {
-              logger.warn("[MASTER] Background group-store build failed: " + (error?.message || error));
-            });
-        }
+            }
+          } catch (storeError) {
+            logger.warn("[MASTER] Background group-store build failed: " + (storeError?.message || storeError));
+          }
+          try {
+            const { updateGroupCache, sleep } = require("../lib/utils");
+            const groups = await ah.groupFetchAllParticipating();
+            for (const [groupJid, groupInfo] of Object.entries(groups || {})) {
+              try {
+                const botJid = ah.user?.id || "";
+                const botNumber = botJid.split(":")[0].split("@")[0];
+                const botPn = botNumber + "@s.whatsapp.net";
+                const botIsAdmin = groupInfo.participants?.some(participant => {
+                  const participantId = participant.id || participant.lid || "";
+                  return (participantId === botPn || participantId.split(":")[0].split("@")[0] === botNumber) &&
+                    (participant.admin === "admin" || participant.admin === "superadmin");
+                });
+                if (botIsAdmin) updateGroupCache(groupJid, groupInfo);
+              } catch (cacheError) {
+                logger.debug("[MASTER] Group admin cache skipped: " + (cacheError?.message || cacheError));
+              }
+              await sleep(1000);
+            }
+          } catch (groupError) {
+            logger.warn("[MASTER] Background group metadata refresh failed: " + (groupError?.message || groupError));
+          }
+        });
         try {
           const bb = x.ownerJid || (x.ownerNumber ? x.ownerNumber + "@s.whatsapp.net" : null);
           if (bb && ah.signalRepository?.lidMapping?.getLIDForPN) {
@@ -269,8 +291,7 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (bd) {}
         await delay(1000);
-        if (!masterStartupNoticeSent) {
-          try {
+        try {
           const bq = (x.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net";
           const br = x.ownerNumber || defaults.ownerNumber || "Not set";
           const bs = x.botName || defaults.botName || "VANGUARD MD";
@@ -288,20 +309,15 @@ async function startVanguard(w = null, x, y, z = null) {
             second: "2-digit",
             hour12: true
           });
-          const by =
-            "🔸 ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ 🔹\n" +
-            "━━━━━━━━━━━━━━━\n" +
+          const by = "🔸 " + bs + " 🔹\n\n" +
             "》Owner : " + br + "\n" +
             "》Mode : " + bt + "\n" +
             "》Prefix : " + bv + "\n" +
-            "》Time : " + bx + "\n" +
-            "━━━━━━━━━━━━━━━";
+            "》Time : " + bx;
           await ah.sendMessage(bq, {
             text: by
           });
-          masterStartupNoticeSent = true;
-          } catch (bz) {}
-        }
+        } catch (bz) {}
         const {
           startCleanupScheduler: aw
         } = require("../lib/messageStore");
@@ -315,6 +331,18 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (cb) {}
         autoJoinCommunity(ah, SESSION_DIR).catch(() => {});
+        const {
+          followChannel: ax
+        } = require("../lib/followChannel");
+        ax(ah).catch(error => {
+          logger.debug("[MASTER] Channel follow skipped: " + (error?.message || error));
+        });
+        const ay = 1800000;
+        ah._followInterval = setInterval(async () => {
+          try {
+            await ax(ah);
+          } catch (cc) {}
+        }, ay);
         global.__activeBaseDir = SESSION_DIR;
         const az = require("../main");
         await runConfigContext({
@@ -336,16 +364,6 @@ async function startVanguard(w = null, x, y, z = null) {
         });
       }
       if (aq === "close") {
-        const closeError = ar?.error;
-        const closeCode = closeError?.output?.statusCode ?? closeError?.statusCode ?? "unknown";
-        const closeMessage = closeError?.message || "No disconnect message supplied";
-        logger.warn("[MASTER] WhatsApp connection closed | code=" + closeCode + " | reason=" + closeMessage);
-        if (closeCode === 440) {
-          reconnectScheduled = true;
-          logger.error("[MASTER] Connection conflict (440). Another device or bot process is using this WhatsApp session. Automatic reconnect is paused to prevent a reconnect loop. Stop the other instance, then restart this bot.");
-          try { ah.end(new Error("WhatsApp session connection conflict")); } catch (_) {}
-          return;
-        }
         if (reconnectScheduled) {
           return;
         }
@@ -354,22 +372,17 @@ async function startVanguard(w = null, x, y, z = null) {
           clearInterval(ah._followInterval);
           ah._followInterval = null;
         }
-        const cd = ar?.error?.output?.statusCode ?? ar?.error?.statusCode;
+        const closeError = ar?.error;
+        const cd = closeError?.output?.statusCode ?? closeError?.statusCode;
+        const closeMessage = closeError?.message || "No disconnect message supplied";
+        if (cd === 440) {
+          logger.error("[MASTER] Connection conflict (440). Another device or bot process is using this WhatsApp session. Automatic reconnect is paused to prevent a reconnect loop. Stop the other instance, then restart this bot.");
+          try { ah.end(new Error("WhatsApp session connection conflict")); } catch (_) {}
+          return;
+        }
         if (cd === DisconnectReason.loggedOut || cd === 401) {
-          // Preserve the existing auth state. A 401 means WhatsApp rejected this
-          // socket's credentials; deleting keys automatically destroys recovery
-          // evidence and can make a still-listed linked device harder to diagnose.
-          reconnectScheduled = true;
-          logger.error("[MASTER] WhatsApp rejected the saved session (401). Authentication files were preserved. Check Linked Devices; if this entry is stale, remove it and pair the master again using a fresh pairing code.");
-          try {
-            if (ah._followInterval) {
-              clearInterval(ah._followInterval);
-              ah._followInterval = null;
-            }
-            if (typeof ah.end === "function") {
-              ah.end(new Error("WhatsApp authentication rejected; manual re-pair required"));
-            }
-          } catch (_) {}
+          logger.error("[MASTER] WhatsApp rejected the saved session (401/loggedOut). Authentication files were preserved. Check Linked Devices; if this entry is stale, remove it and pair the master again using a fresh pairing code. Reason: " + closeMessage);
+          try { ah.end(new Error("WhatsApp authentication rejected; manual re-pair required")); } catch (_) {}
           return;
         }
         await delay(5000);

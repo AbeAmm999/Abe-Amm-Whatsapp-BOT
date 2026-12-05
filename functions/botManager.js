@@ -38,7 +38,7 @@ class BotManager {
       });
     }
     this.bots = new Map();
-    this.startupNotified = new Set();
+    this.startingBots = new Set();
     this.watcher = null;
   }
   getModeFilePath() {
@@ -101,11 +101,7 @@ class BotManager {
       if (path.basename(n) === "creds.json") {
         this._onCredsAdded(n);
       }
-    }).on("unlink", o => {
-      if (path.basename(o) === "creds.json") {
-        this._onCredsRemoved(o);
-      }
-    });
+    }); // A transient creds.json file replacement must never stop a live socket.
   }
   async _onDirAdded(p) {
     const q = path.basename(p);
@@ -130,10 +126,10 @@ class BotManager {
     await this._startBot(w, v, u);
   }
   async _onCredsRemoved(x) {
-    const y = path.basename(path.dirname(x));
-    if (this.bots.has(y)) {
-      await this.stopBot(y);
-    }
+    // Baileys may replace auth files while persisting credentials. A file-level
+    // unlink is not a logout signal; only an explicit session-directory removal
+    // or WhatsApp's loggedOut close reason may stop this bot.
+    return;
   }
   createSession(z, aa) {
     const ab = path.join(this.sessionsDir, z);
@@ -313,6 +309,10 @@ class BotManager {
     } catch (bs) {}
   }
   async _startBot(bt, bu, bv) {
+    if (this.bots.has(bt) || this.startingBots.has(bt)) {
+      return;
+    }
+    this.startingBots.add(bt);
     try {
       const bw = JSON.parse(fs.readFileSync(bv, "utf8"));
       if (!bw.me?.id) {
@@ -354,7 +354,11 @@ class BotManager {
           manager: null
         });
       });
-    } catch (cc) {}
+    } catch (cc) {
+      logger.error("[BOT " + bt + "] Startup failed: " + (cc?.message || cc));
+    } finally {
+      this.startingBots.delete(bt);
+    }
   }
   async _createSocket(cd, ce) {
     const {
@@ -385,9 +389,7 @@ class BotManager {
       msgRetryCounterCache: ci,
       defaultQueryTimeoutMs: 60000,
       connectTimeoutMs: 60000,
-      keepAliveIntervalMs: 20000,
-      // Reduce rapid retry pressure on WhatsApp after transient socket drops.
-      retryRequestDelayMs: 5000
+      keepAliveIntervalMs: 10000
     });
     cj.ev.on("creds.update", cg);
     cj.ev.on("creds.update", async () => {
@@ -396,6 +398,7 @@ class BotManager {
         ce.ownerJid = cj.authState.creds.me.id;
       }
     });
+    cj._vanguardCloseHandled = false;
     cj.ev.on("connection.update", async cl => {
       const {
         connection: cm,
@@ -416,34 +419,28 @@ class BotManager {
             }
           }
         } catch (cs) {}
-        if (!this.startupNotified.has(bt)) {
-          await this._sendStartupMessage(cj, cd, ce);
-          this.startupNotified.add(bt);
-        }
+        await this._sendStartupMessage(cj, cd, ce);
         this.autoJoinCommunity(cj, cd).catch(() => {});
       }
       if (cm === "close") {
-        const ct = cn?.error?.output?.statusCode;
-        if (ct === 440) {
-          logger.warn("[SUB-BOT " + co + "] Connection conflict (440). Another device or bot process is using this WhatsApp session. Automatic reconnect is paused; stop the other instance before restarting this session.");
-          await this.stopBot(co);
+        if (cj._vanguardCloseHandled) return;
+        cj._vanguardCloseHandled = true;
+        const ct = cn?.error?.output?.statusCode ?? cn?.error?.statusCode;
+        // The socket is already closed: remove its stale map entry without
+        // calling end() again, which could trigger a second close/reconnect.
+        const current = this.bots.get(co);
+        if (current?.sock === cj) this.bots.delete(co);
+        if (ct === DisconnectReason.loggedOut || ct === 401) {
+          console.error("[BOT " + co + "] WhatsApp session was rejected (401/loggedOut). Session files were preserved; re-pair is required.");
           return;
         }
-        if (ct === DisconnectReason.loggedOut) {
-          await this.stopBot(co);
-          const cu = path.join(this.sessionsDir, co);
-          if (fs.existsSync(cu)) {
-            fs.rmSync(cu, {
-              recursive: true,
-              force: true
-            });
-          }
-        } else {
-          await this.stopBot(co);
-          await delay(5000);
-          if (!this.bots.has(co)) {
-            await this._startBot(co, cd, path.join(cd, "creds.json"));
-          }
+        if (ct === 440) {
+          console.error("[BOT " + co + "] Connection conflict (440). Automatic reconnect paused to avoid a reconnect loop. Check for another process using this session.");
+          return;
+        }
+        await delay(5000);
+        if (!this.bots.has(co) && fs.existsSync(path.join(cd, "creds.json"))) {
+          await this._startBot(co, cd, path.join(cd, "creds.json"));
         }
       }
     });
@@ -472,10 +469,11 @@ class BotManager {
         second: "2-digit",
         hour12: true
       });
-      const dh = "" + ("        🔸 " + db + "  🔹\n") + "╚═══━───━━━─═══╝\n╔═══━───━━━─═══╗\n" + (" 》Owner : " + cy +
-          "\n") + (" 》BotID : " + da + "\n") + (" 》Mode : " + dc + "\n") + (" 》Prefix : " + de + "\n") + (
-          " 》Commands : " + df + "\n") + (" 》Time : " + dg + "\n") +
-        " ■Tele: t.me/vanguardmd\n ■Tele: t.me/vangaurdmdbot\n╚═══━───━━━─═══╝";
+      const dh = "🔸 " + db + " 🔹\n\n" +
+        "》Owner : " + cy + "\n" +
+        "》Mode : " + dc + "\n" +
+        "》Prefix : " + de + "\n" +
+        "》Time : " + dg;
       await cv.sendMessage(cz, {
         text: dh
       });
