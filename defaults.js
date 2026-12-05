@@ -38,8 +38,8 @@ module.exports = {
   "autoSaveStatus": "off",
   "autoSaveStatusNumbers": [],
   "statusEmojis": [
-    "🧡💛💚",
-    "🩵💙💜"
+    "🧡",
+    "💙"
   ],
   "defaultTimezone": "Asia/Brunei",
   "antidelete": "all",
