@@ -7,30 +7,6 @@
 
 const stickerReaction = require('../lib/stickerReaction')
 
-async function sendStickerAnnotation(sock, jid, stickerBuffer, parentKey) {
-  if (!stickerBuffer?.length || stickerBuffer.length < 50) throw new Error('Invalid sticker buffer')
-  if (!parentKey?.id) throw new Error('Missing parent message key')
-
-  const fullMsg = await generateWAMessage(jid, { sticker: stickerBuffer }, {
-    logger: pino({ level: 'silent' }),
-    upload: sock.waUploadToServer,
-    getMessage: async () => undefined
-  })
-
-  fullMsg.message.messageContextInfo = fullMsg.message.messageContextInfo || {}
-  fullMsg.message.messageContextInfo.messageAssociation = {
-    associationType: 11,
-    parentMessageKey: {
-      remoteJid: parentKey.remoteJid || jid,
-      fromMe: !!parentKey.fromMe,
-      id: parentKey.id,
-      ...(parentKey.participant ? { participant: parentKey.participant } : {})
-    }
-  }
-  await sock.relayMessage(jid, fullMsg.message, { messageId: fullMsg.key.id })
-  return fullMsg
-}
-
 function targetMessageKey(ctx) {
   if (!ctx.quoted?.stanzaId) return ctx.msg.key
   const botNum = String(ctx.sock.user?.id || '').split(':')[0].split('@')[0]
