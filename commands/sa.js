@@ -91,6 +91,14 @@ function help(prefix) {
 }
 
 async function makeAudioPlan({ current, quoted, text, selected }) {
+  // When the command is sent as a reply to an audio note that itself
+  // quotes a visual, the current message is the audio source and the quoted
+  // message is the visual. Combine them immediately instead of asking for a
+  // second command.
+  if (current?.type === 'audio' && quoted && VISUAL_TYPES.has(quoted.type)) {
+    return { visual: quoted, audio: { source: 'current', info: current } };
+  }
+
   if (current && VISUAL_TYPES.has(current.type)) {
     if (quoted?.type === 'audio') return { visual: current, audio: { source: 'quoted', info: quoted } };
     if (selected?.type === 'audio') return { visual: current, audio: { source: 'saved', info: selected.media } };
@@ -152,32 +160,36 @@ module.exports = async function stickerAudio(ctx) {
 
   try {
     await react?.('⏳');
-    let visualBuffer;
-    let audioInput;
+    // Download independent media concurrently. When the video supplies both
+    // picture and sound, reuse its single download instead of downloading twice.
+    const visualPromise = downloadMedia(plan.visual.media, plan.visual.downloadType);
     let audioExt = 'bin';
     let sourceSeconds = MAX_SECONDS;
-
-    if (plan.visual === current) {
-      visualBuffer = await downloadMedia(plan.visual.media, plan.visual.downloadType);
-    } else {
-      visualBuffer = await downloadMedia(plan.visual.media, plan.visual.downloadType);
-    }
+    let audioInputPromise;
 
     if (plan.audio.source === 'tts') {
-      audioInput = await ttsBuffer(plan.audio.text);
       audioExt = 'mp3';
+      audioInputPromise = ttsBuffer(plan.audio.text);
     } else {
       const audioInfo = plan.audio.info;
       if (!audioInfo?.media) throw new Error('The selected audio message is unavailable. Please select it again.');
-      audioInput = await downloadMedia(audioInfo.media, audioInfo.downloadType);
       audioExt = audioInfo.downloadType === 'document'
         ? (path.extname(audioInfo.media.fileName || '').slice(1) || 'bin')
-        : audioInfo.downloadType === 'audio' ? 'ogg' : 'mp4';
+        : audioInfo.downloadType === 'audio' ? 'ogg' : audioInfo.downloadType === 'video' ? 'mp4' : 'bin';
       sourceSeconds = Number(audioInfo.media.seconds || audioInfo.media.duration || MAX_SECONDS);
+      audioInputPromise = plan.audio.source === 'visual' && audioInfo === plan.visual
+        ? visualPromise
+        : downloadMedia(audioInfo.media, audioInfo.downloadType);
     }
 
-    const audio = await toOpus(audioInput, audioExt, sourceSeconds);
-    const webpBuffer = await stickerFromBuffer(visualBuffer, plan.visual.type, audio.seconds);
+    const [visualBuffer, audioInput] = await Promise.all([visualPromise, audioInputPromise]);
+
+    // Encode the audio and animated WebP at the same time; neither depends on
+    // the other's output until the final message is assembled.
+    const [audio, webpBuffer] = await Promise.all([
+      toOpus(audioInput, audioExt, sourceSeconds),
+      stickerFromBuffer(visualBuffer, plan.visual.type, sourceSeconds)
+    ]);
     const config = require('../config');
     const stickerBuffer = await addStickerExif(
       webpBuffer,
