@@ -1,0 +1,17 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# WhatsApp session and authentication data
+session/
+auth_info/
+auth_info_baileys/
+creds.json
+*.session
+
+# Dependencies and runtime files
+node_modules/
+.npm/
+logs/
+*.log
