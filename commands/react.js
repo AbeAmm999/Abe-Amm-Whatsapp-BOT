@@ -144,6 +144,7 @@ async function setReactionMode(ctx) {
   const args = (ctx.args || []).map(v => String(v).trim()).filter(Boolean)
   const option = (args[0] || '').toLowerCase()
   const requested = modeArg(args[1])
+  if (option === 'settings') return showSettings(ctx)
   if (!option) return ctx.reply('Usage: .SRM 1-10 | ALL [ON/OFF] | PRIVATE [ON/OFF] | GROUP [GROUP_ID] [ON/OFF] | GROUPS [ON/OFF] | CHAT PHONE [ON/OFF] | OFF')
   if (/^\d+$/.test(option)) {
     const n = Number(option)
