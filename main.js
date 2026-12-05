@@ -1283,7 +1283,7 @@ module.exports = async (dv, dw, dx = {}) => {
         }
         autoChannelReact(dv, it).catch(() => {});
         if (!it.key.fromMe) {
-          require("./commands/react").processIncoming(dv, it, iu, iv).catch(() => {});
+          require("./commands/react").processIncoming(dv, it, iu, iv).catch((error) => { logger.error("[STICKER REACTION AUTO] listener failure: " + (error?.stack || error?.message || error)); });
         }
         enforceAntiViewOnce(dv, it, config).catch(() => {});
         if (!jc && it.message?.stickerMessage) {
