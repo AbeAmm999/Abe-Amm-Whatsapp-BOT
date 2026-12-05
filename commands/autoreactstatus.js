@@ -17,6 +17,7 @@ module.exports = async a => {
       "\n😀 *Emojis:* " + h + "\n💡 Change emojis with *.statusemoji*\n");
   }
   config.autoReactStatus = e === "on";
+  if (config.status && typeof config.status === "object") config.status.like = config.autoReactStatus;
   const f = (config.statusEmojis || defaults.statusEmojis).join(" ");
   await b("😀 *AUTO REACT STATUS*\n❌ Usage: *.autoreactstatus on/off*\n📍 *Current:* " + (config.autoReactStatus ?
       "✅ *ON* — Bot will react to statuses with: " + f + "\n" : "❌ *OFF* — Bot will not react to statuses\n") +
