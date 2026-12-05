@@ -79,6 +79,28 @@
     ]
   },
   {
+    "name": "🎭 STICKER REACTION MENU",
+    "commands": [
+      "sr manual — Manual Sticker Reaction guide",
+      "sr — Manually react in current chat",
+      "usr — Remove bot sticker reactions",
+      "ssr — Save replied sticker",
+      "lsr — List saved stickers",
+      "rsr 1-10 / all — Remove saved stickers",
+      "srm 1-10 — Set ALL mode reaction count",
+      "srm all — Toggle all chats and groups",
+      "srm private — Toggle private chats / DMs",
+      "srm group — Toggle current group",
+      "srm groups — Toggle all groups",
+      "srm group group_id — Toggle selected group",
+      "srm chat phone — Toggle selected private chat",
+      "srm off — Disable Auto Sticker Reaction",
+      "asr 1-10 — Set stickers per incoming message",
+      "src keyword — Add Auto Reaction keyword",
+      "sr settings — View Sticker Reaction settings"
+    ]
+  },
+  {
     "name": "🔐 OWNER SECURITY",
     "commands": [
       "adddmban",
@@ -465,28 +487,6 @@
       "dotted",
       "doublestruck",
       "doubleunderlined"
-    ]
-  },
-  {
-    "name": "🎭 STICKER REACTION MENU",
-    "commands": [
-      "sr manual — Manual Sticker Reaction guide",
-      "sr — Manually react in current chat",
-      "usr — Remove bot sticker reactions",
-      "ssr — Save replied sticker",
-      "lsr — List saved stickers",
-      "rsr 1-10 / all — Remove saved stickers",
-      "srm 1-10 — Set ALL mode reaction count",
-      "srm all — Toggle all chats and groups",
-      "srm private — Toggle private chats / DMs",
-      "srm group — Toggle current group",
-      "srm groups — Toggle all groups",
-      "srm group group_id — Toggle selected group",
-      "srm chat phone — Toggle selected private chat",
-      "srm off — Disable Auto Sticker Reaction",
-      "asr 1-10 — Set stickers per incoming message",
-      "src keyword — Add Auto Reaction keyword",
-      "sr settings — View Sticker Reaction settings"
     ]
   }
 ]
