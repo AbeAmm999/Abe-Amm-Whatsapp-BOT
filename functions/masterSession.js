@@ -228,13 +228,36 @@ async function startVanguard(w = null, x, y, z = null) {
         }
         pairingRequested = false;
         console.log("✅ Connected master");
-        let groupData = null;
+        // Build group metadata in the background so it cannot delay message-handler startup.
+        // The master socket must become ready to receive messages immediately after connecting.
         if (!masterStoresBuilt && Date.now() - lastMasterStoreAttempt >= 300000) {
           lastMasterStoreAttempt = Date.now();
-          try {
-            groupData = await buildAllStores(ah, SESSION_DIR);
-            if (groupData) masterStoresBuilt = true;
-          } catch (ba) {}
+          Promise.resolve()
+            .then(() => buildAllStores(ah, SESSION_DIR))
+            .then(async groupData => {
+              if (!groupData) return;
+              masterStoresBuilt = true;
+              const { updateGroupCache: updateCache, sleep } = require("../lib/utils");
+              for (const [groupJid, groupInfo] of Object.entries(groupData)) {
+                try {
+                  const botJid = ah.user?.id || "";
+                  const botNumber = botJid.split(":")[0].split("@")[0];
+                  const botPn = botNumber + "@s.whatsapp.net";
+                  const botIsAdmin = groupInfo.participants?.some(participant => {
+                    const participantId = participant.id || participant.lid || "";
+                    return (participantId === botPn || participantId.split(":")[0].split("@")[0] === botNumber) &&
+                      (participant.admin === "admin" || participant.admin === "superadmin");
+                  });
+                  if (botIsAdmin) updateCache(groupJid, groupInfo);
+                } catch (cacheError) {
+                  logger.warn("[MASTER] Group cache update skipped: " + (cacheError?.message || cacheError));
+                }
+                await sleep(1000);
+              }
+            })
+            .catch(error => {
+              logger.warn("[MASTER] Background group-store build failed: " + (error?.message || error));
+            });
         }
         try {
           const bb = x.ownerJid || (x.ownerNumber ? x.ownerNumber + "@s.whatsapp.net" : null);
@@ -245,22 +268,6 @@ async function startVanguard(w = null, x, y, z = null) {
             }
           }
         } catch (bd) {}
-        if (groupData) {
-          try {
-            const { updateGroupCache: be, sleep: bf } = require("../lib/utils");
-            for (const [bh, bi] of Object.entries(groupData)) {
-              try {
-                const bj = ah.user?.id || "";
-                const bk = bj.split(":")[0].split("@")[0];
-                const bl = bk + "@s.whatsapp.net";
-                const bm = bi.participants?.some(bn => (bn.id === bl || bn.id.split(":")[0].split("@")[0] ===
-                  bk) && (bn.admin === "admin" || bn.admin === "superadmin"));
-                if (bm) be(bh, bi);
-              } catch (bo) {}
-              await bf(1000);
-            }
-          } catch (bp) {}
-        }
         await delay(1000);
         if (!masterStartupNoticeSent) {
           try {
