@@ -22,29 +22,31 @@ const normalizeInstagramMedia = response => {
 };
 
 const fetchInstagram = async url => {
+  let resolvedUrl = url;
+  try {
+    const response = await axios.get(url, {
+      timeout: 20000,
+      maxRedirects: 8,
+      responseType: "text",
+      headers: { "User-Agent": "Mozilla/5.0", Accept: "text/html,application/xhtml+xml" }
+    });
+    resolvedUrl = response?.request?.res?.responseUrl || url;
+  } catch (error) {
+    console.warn("[INSTAGRAM] Link redirect resolution skipped:", error?.message || error);
+  }
+
   let lastError;
-  const resolvers = [
-    async () => await igdl(url),
-    async () => {
-      const { data } = await axios.get("https://api.gencipta.com/api/downloader/instagram/v2", {
-        params: { url },
-        timeout: 35000,
-        headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }
-      });
-      return data;
-    }
-  ];
-  for (const resolve of resolvers) {
+  for (const candidate of [...new Set([resolvedUrl, url])]) {
     try {
-      const response = await resolve();
+      const response = await igdl(candidate);
       const media = normalizeInstagramMedia(response);
       if (media.length) return media;
-      lastError = new Error(response?.message || response?.msg || "No media URL in response");
+      lastError = new Error(response?.message || response?.msg || "No media URL in scraper response");
     } catch (error) {
       lastError = error;
     }
   }
-  throw lastError || new Error("All Instagram resolvers failed");
+  throw lastError || new Error("Instagram scraper did not return downloadable media");
 };
 
 module.exports = async context => {
