@@ -135,8 +135,8 @@ module.exports = async n => {
   } catch {
     return s("❌ Invalid Facebook URL. Please send the full video or Reel link.");
   }
-  if (!/(^|\\.)facebook\\.com$/i.test(parsedInput.hostname) &&
-      !/(^|\\.)fb\\.watch$/i.test(parsedInput.hostname)) {
+  if (!/(^|\.)facebook\.com$/i.test(parsedInput.hostname) &&
+      !/(^|\.)fb\.watch$/i.test(parsedInput.hostname)) {
     return s("❌ That is not a Facebook link!");
   }
   await s("⏳ *Downloading Facebook video...*");
