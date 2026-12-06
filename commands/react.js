@@ -21,12 +21,13 @@ async function manualStickerReaction(ctx) {
     return ctx.reply('❌ Please reply to a message with .SR to send a sticker reaction.\n\nExample: Reply to someone\'s message, then type .SR.')
   }
   try {
-    await ctx.react('⏳')
+    // Status reactions are cosmetic and must never block sticker delivery.
+    await Promise.resolve(ctx.react?.('⏳')).catch(() => {})
     await stickerReaction.manual(ctx, count)
-    await ctx.react('✅')
+    await Promise.resolve(ctx.react?.('✅')).catch(() => {})
   } catch (e) {
-    await ctx.react('❌').catch(() => {})
-    return ctx.reply('Sticker reaction failed: ' + e.message)
+    await Promise.resolve(ctx.react?.('❌')).catch(() => {})
+    return ctx.reply('Sticker reaction failed: ' + (e?.message || String(e)))
   }
 }
 
