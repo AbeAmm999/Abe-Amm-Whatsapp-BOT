@@ -11,6 +11,7 @@ const os = require('os');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
+const { getFfmpegPath } = require('../lib/ffmpeg');
 
 const MEDIA_KEYS = ['imageMessage', 'videoMessage', 'stickerMessage', 'documentMessage'];
 const unwrap = (message) => {
@@ -74,7 +75,7 @@ async function makeVideoSticker(input) {
   const outputPath = path.join(dir, 'output.mp4');
   try {
     fs.writeFileSync(inputPath, input);
-    const ffmpeg = (() => { try { return require('ffmpeg-static') || 'ffmpeg'; } catch { return 'ffmpeg'; } })();
+    const ffmpeg = getFfmpegPath();
     await execFileAsync(ffmpeg, ['-y', '-i', inputPath, '-t', '6', '-vf', 'scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,fps=15,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000', '-an', '-c:v', 'libwebp', '-loop', '0', '-preset', 'default', '-q:v', '55', '-compression_level', '6', outputPath], { timeout: 90000, maxBuffer: 1024 * 1024 * 4 });
     return fs.readFileSync(outputPath);
   } finally {

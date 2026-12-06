@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
+const { getFfmpegPath } = require('../lib/ffmpeg');
 const {
   downloadContentFromMessage,
   downloadMediaMessage
@@ -72,10 +73,7 @@ async function downloadQuotedVideo(quoted, jid, sock, media, type) {
 
 function runFfmpeg(inputPath, outputPath) {
   return new Promise((resolve, reject) => {
-    let ffmpegPath = 'ffmpeg';
-    try {
-      ffmpegPath = require('ffmpeg-static') || 'ffmpeg';
-    } catch (_) {}
+    const ffmpegPath = getFfmpegPath();
 
     const args = [
       '-hide_banner', '-loglevel', 'error', '-y',
