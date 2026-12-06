@@ -57,6 +57,6 @@
   "license": "MIT",
   "overrides": {
     "protobufjs": "7.2.6",
-    "sharp": "0.33.5"
+    "sharp": "$sharp"
   }
 }
