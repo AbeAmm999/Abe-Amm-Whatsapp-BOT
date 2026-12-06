@@ -1,27 +1,31 @@
-const fs = require("fs");
-const path = require("path");
 const config = require("../config");
-const CONFIG_FILE = path.join(__dirname, "..", "data", "config.json");
-module.exports = async a => {
-  const {
-    reply: b,
-    args: c,
-    isSudo: d
-  } = a;
-  if (!d) {
-    return b("❌ Command for Owner/sudo only!");
+
+module.exports = async ctx => {
+  const { reply, args = [], isSudo } = ctx;
+
+  if (!isSudo) {
+    return reply("❌ Command for Owner/sudo only!");
   }
-  const e = c[0]?.toLowerCase();
-  if (!e || !["on", "off"].includes(e)) {
-    const g = config.antideleteStatus ? "ON" : "OFF";
-    return b("🛡️ *Status Antidelete*\nUsage: .antideletestatus on/off\n" + ("📍 Current: " + g));
+
+  const action = String(args[0] || "").toLowerCase();
+  if (action && !["on", "off"].includes(action)) {
+    return reply("Usage: .antideletestatus on/off");
   }
-  config.antideleteStatus = e === "on";
-  try {
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
-  } catch (h) {
-    return b("❌ Failed to save config: " + h.message);
+
+  if (!action) {
+    return reply(
+      "🛡️ *Status Antidelete*\nUsage: .antideletestatus on/off\n" +
+      "📍 Current: " + (config.antideleteStatus ? "ON" : "OFF")
+    );
   }
-  const f = config.antideleteStatus ? "ON ✅" : "OFF ❌";
-  return b("🛡️ *Status Antidelete* is now *" + f + "*");
+
+  // config is a context-aware proxy to the live bot configuration.
+  // Do not JSON.stringify(proxy): it serializes as an empty object and can
+  // overwrite the separate config file with {}.
+  config.antideleteStatus = action === "on";
+
+  return reply(
+    "🛡️ *Status Antidelete* is now *" +
+    (config.antideleteStatus ? "ON ✅" : "OFF ❌") + "*"
+  );
 };
