@@ -1,5 +1,6 @@
 'use strict'
 
+const crypto = require('crypto')
 const stickerReaction = require('../lib/stickerReaction')
 
 async function runLegacyReact(ctx) {
@@ -116,6 +117,15 @@ async function saveSticker(ctx) {
     if (!stickerReaction.decodeSavedSticker({ buffer: buffer.toString('base64') })) throw new Error('Invalid WebP sticker data. Please try saving the sticker again.')
     const saved = stickerReaction.saved()
     const list = saved[ctx.sender] || (saved[ctx.sender] = [])
+    const incomingHash = crypto.createHash('sha256').update(buffer).digest('hex')
+    const alreadySaved = list.some(item => {
+      const existingBuffer = stickerReaction.decodeSavedSticker(item)
+      return !!existingBuffer &&
+        crypto.createHash('sha256').update(existingBuffer).digest('hex') === incomingHash
+    })
+    if (alreadySaved) {
+      return ctx.reply('✅ Sticker already saved! Your saved sticker count: ' + list.length)
+    }
     list.push({ id: String(Date.now()), buffer: buffer.toString('base64'), savedAt: new Date().toISOString() })
     stickerReaction.write(stickerReaction.SAVED, saved)
     const settings = stickerReaction.settings()
