@@ -36,21 +36,23 @@ const normalizeInstagramMedia = response => {
 
   const output = [];
   for (const item of candidates) {
-    const possibleUrls = typeof item === "string" ? [item] : [
-      item?.download_url,
-      item?.download,
-      item?.video_url,
-      item?.video,
-      item?.display_url,
-      item?.url,
-      item?.link
+    const urlFields = typeof item === "string" ? [{ value: item, type: "" }] : [
+      { value: item?.video_url, type: "video" },
+      { value: item?.video, type: "video" },
+      { value: item?.download_url, type: "" },
+      { value: item?.download, type: "" },
+      { value: item?.display_url, type: "image" },
+      { value: item?.url, type: "" },
+      { value: item?.link, type: "" }
     ];
-    const url = possibleUrls.find(isHttpUrl);
-    if (!url) continue;
-    const type = String(item?.type || item?.media_type || item?.mimeType || "").toLowerCase();
+    const selected = urlFields.find(entry => isHttpUrl(entry.value));
+    if (!selected) continue;
+    const declaredType = String(item?.type || item?.media_type || item?.mimeType || "").toLowerCase();
+    const type = selected.type === "video" || declaredType.includes("video") ||
+      /\.(mp4|mov|m4v)(?:[?#]|$)/i.test(selected.value) ? "video" : "image";
     output.push({
-      url,
-      type: type.includes("video") || /\.mp4(?:[?#]|$)/i.test(url) ? "video" : "image",
+      url: selected.value,
+      type,
       headers: item?.headers && typeof item.headers === "object" ? item.headers : {}
     });
   }
@@ -139,21 +141,28 @@ module.exports = async context => {
         const buffer = Buffer.from(response.data);
         if (!buffer.length) throw new Error("Instagram media download returned an empty file");
         const contentType = String(response.headers?.["content-type"] || "").toLowerCase();
-        if (contentType.includes("text/html")) {
-          throw new Error("Instagram media URL returned an HTML page instead of media");
+        const isJpeg = buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+        const isPng = buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+        const isWebp = buffer.length > 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
+        const isMp4 = buffer.length > 12 && buffer.toString("ascii", 4, 8) === "ftyp";
+        if (contentType.includes("text/html") || buffer.toString("utf8", 0, 32).trimStart().startsWith("<")) {
+          throw new Error("Instagram returned a downloader webpage instead of a media file");
         }
-        if (item.type === "video") {
+        if (isMp4 || item.type === "video" && contentType.startsWith("video/")) {
           await sock.sendMessage(jid, {
             video: buffer,
-            mimetype: contentType.startsWith("video/") ? contentType : "video/mp4",
+            mimetype: "video/mp4",
+            caption: "_POWERED BY VANGUARD MD_"
+          }, { quoted: msg });
+        } else if (isJpeg || isPng || isWebp) {
+          const mimetype = isJpeg ? "image/jpeg" : isPng ? "image/png" : "image/webp";
+          await sock.sendMessage(jid, {
+            image: buffer,
+            mimetype,
             caption: "_POWERED BY VANGUARD MD_"
           }, { quoted: msg });
         } else {
-          await sock.sendMessage(jid, {
-            image: buffer,
-            mimetype: contentType.startsWith("image/") ? contentType : "image/jpeg",
-            caption: "_POWERED BY VANGUARD MD_"
-          }, { quoted: msg });
+          throw new Error("Downloaded response is not a valid JPEG, PNG, WebP or MP4 media file (content-type: " + (contentType || "unknown") + ")");
         }
         sent++;
       } catch (error) {
