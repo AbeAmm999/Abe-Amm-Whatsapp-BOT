@@ -1,7 +1,7 @@
 {
   "name": "vanguard-md",
   "version": "2.2.4-BETA",
-  "description": "VANGUARD MD \u2014 WhatsApp Multi-Session Bot powered by Lord MegaBaileys",
+  "description": "VANGUARD MD — WhatsApp Multi-Session Bot powered by Lord MegaBaileys",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -53,7 +53,7 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "author": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ \u2014 +6738999443",
+  "author": "Abe Amm — WhatsApp Bot Project",
   "license": "MIT",
   "overrides": {
     "protobufjs": "7.2.6"
