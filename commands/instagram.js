@@ -1,102 +1,100 @@
-const {
-  igdl
-} = require("ruhend-scraper");
-module.exports = async a => {
-  const {
-    sock: b,
-    jid: c,
-    msg: d,
-    args: e,
-    reply: f
-  } = a;
-  const g = e.join(" ").trim();
-  if (!g) {
-    return f("❌ Please send an Instagram link!\nExample: .instagram https://instagram.com/reel/...");
-  }
-  const h = /https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/.+/i;
-  if (!h.test(g)) {
-    return f("❌ Invalid Instagram link!\nPlease send a valid post, reel, or story link.");
-  }
-  await b.sendMessage(c, {
-    react: {
-      text: "🔄",
-      key: d.key
-    }
-  });
-  try {
-    const i = await igdl(g);
-    if (!i || !i.data || i.data.length === 0) {
-      await b.sendMessage(c, {
-        react: {
-          text: "❌",
-          key: d.key
-        }
-      });
-      return f("❌ No media found! The post might be private or deleted.");
-    }
-    const j = new Set();
-    const k = i.data.filter(l => {
-      if (!l.url || j.has(l.url)) {
-        return false;
-      }
-      j.add(l.url);
-      return true;
+const axios = require("axios");
+const { igdl } = require("ruhend-scraper");
+
+const isHttpUrl = value => typeof value === "string" && /^https?:\/\//i.test(value);
+
+const normalizeInstagramMedia = response => {
+  const candidates = Array.isArray(response) ? response :
+    response?.data || response?.result?.data || response?.result || response?.media || [];
+  const list = Array.isArray(candidates) ? candidates : [candidates];
+  const output = [];
+  for (const item of list) {
+    const url = typeof item === "string" ? item :
+      item?.url || item?.download || item?.video || item?.video_url || item?.display_url;
+    if (!isHttpUrl(url)) continue;
+    const type = String(item?.type || item?.media_type || "").toLowerCase();
+    output.push({
+      url,
+      type: type.includes("video") || /\.mp4(?:[?#]|$)/i.test(url) ? "video" : "image"
     });
-    if (k.length === 0) {
-      await b.sendMessage(c, {
-        react: {
-          text: "❌",
-          key: d.key
-        }
+  }
+  return [...new Map(output.map(item => [item.url, item])).values()];
+};
+
+const fetchInstagram = async url => {
+  let lastError;
+  const resolvers = [
+    async () => await igdl(url),
+    async () => {
+      const { data } = await axios.get("https://api.gencipta.com/api/downloader/instagram/v2", {
+        params: { url },
+        timeout: 35000,
+        headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }
       });
-      return f("❌ Could not extract any media from this link.");
+      return data;
     }
-    for (let m = 0; m < k.length; m++) {
-      const n = k[m];
-      const o = /\.(mp4|mov|webm|avi|mkv)$/i.test(n.url) || n.type === "video" || g.includes("/reel/") || g
-        .includes("/tv/");
+  ];
+  for (const resolve of resolvers) {
+    try {
+      const response = await resolve();
+      const media = normalizeInstagramMedia(response);
+      if (media.length) return media;
+      lastError = new Error(response?.message || response?.msg || "No media URL in response");
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error("All Instagram resolvers failed");
+};
+
+module.exports = async context => {
+  const { sock, jid, msg, args, reply } = context;
+  const input = args.join(" ").trim();
+  if (!input) {
+    return reply("❌ Please send an Instagram link!\nExample: .instagram https://instagram.com/reel/...");
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(input);
+  } catch {
+    return reply("❌ Invalid Instagram URL. Send a full public post, Reel, or story link.");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  if (!["instagram.com", "instagr.am"].includes(host)) {
+    return reply("❌ That is not an Instagram link!");
+  }
+
+  await sock.sendMessage(jid, { react: { text: "🔄", key: msg.key } });
+  try {
+    const media = await fetchInstagram(input);
+    let sent = 0;
+    for (let index = 0; index < media.length; index++) {
+      const item = media[index];
       try {
-        if (o) {
-          await b.sendMessage(c, {
-            video: {
-              url: n.url
-            },
+        if (item.type === "video") {
+          await sock.sendMessage(jid, {
+            video: { url: item.url },
             mimetype: "video/mp4",
             caption: "_POWERED BY VANGUARD MD_"
-          }, {
-            quoted: d
-          });
+          }, { quoted: msg });
         } else {
-          await b.sendMessage(c, {
-            image: {
-              url: n.url
-            },
+          await sock.sendMessage(jid, {
+            image: { url: item.url },
             caption: "_POWERED BY VANGUARD MD_"
-          }, {
-            quoted: d
-          });
+          }, { quoted: msg });
         }
-      } catch (p) {
-        console.error("Failed to send media:", p);
+        sent++;
+      } catch (error) {
+        console.error("[INSTAGRAM] Media send failed:", error?.message || error);
       }
-      if (m < k.length - 1) {
-        await new Promise(q => setTimeout(q, 1200));
-      }
+      if (index < media.length - 1) await new Promise(resolve => setTimeout(resolve, 1000));
     }
-    await b.sendMessage(c, {
-      react: {
-        text: "✅",
-        key: d.key
-      }
-    });
-  } catch (r) {
-    console.error("Instagram command error:", r);
-    await b.sendMessage(c, {
-      react: {
-        text: "❌",
-        key: d.key
-      }
-    });
-    await f("❌ Failed to download from Instagram. Please try again later.");
+    if (!sent) throw new Error("Media was found but WhatsApp could not send it");
+    await sock.sendMessage(jid, { react: { text: "✅", key: msg.key } });
+  } catch (error) {
+    console.error("[INSTAGRAM] Download failed:", error?.response?.status || error?.message || error);
+    await sock.sendMessage(jid, { react: { text: "❌", key: msg.key } });
+    await reply("❌ Instagram download failed. The post may be private, deleted, restricted, or the downloader service is temporarily unavailable. Try a public post or Reel link.");
   }
 };
