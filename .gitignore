@@ -4,14 +4,24 @@
 !.env.example
 
 # WhatsApp session and authentication data
-session/
+/session/
+/sessions/
 auth_info/
 auth_info_baileys/
 creds.json
 *.session
 
-# Dependencies and runtime files
-node_modules/
+# Runtime user data (keep static data files tracked)
+/data/config.json
+/data/sticker-reaction/
+/data/*.db
+/data/*.sqlite
+/data/*.sqlite3
+
+# Temporary files, dependencies, and logs
+/node_modules/
 .npm/
-logs/
+/logs/
+/tmp/
+/temp/
 *.log
