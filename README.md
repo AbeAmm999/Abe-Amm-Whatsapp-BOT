@@ -6,24 +6,28 @@ A WhatsApp multi-device bot project based on the supplied VANGUARD MD source arc
 
 ## Project package
 
-The complete prepared source package is available as **ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿-Whatsapp-BOT.zip** in the ChatGPT conversation attachment.
+The complete prepared source package is available as **ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿-Whatsapp-BOT.zip** in the project conversation attachment.
 
-## Owner configuration
+## Environment configuration
 
-- Owner WhatsApp ID: `6738***443@s.whatsapp.net`
-- Keep this repository private. Do not publish owner identifiers, session files, credentials, API keys, or environment files.
+This repository intentionally does **not** contain a real `.env` file. GitHub stores only `.env.example`, which is a safe template with empty values.
 
-## Setup
+For a local copy of the project:
 
-1. Extract the project ZIP.
-2. Install dependencies with `npm install`.
-3. Create your local `.env` from `.env.example` and fill in private values.
-4. Review the configuration files before starting the bot.
-5. Start using the script documented in `package.json`.
+1. Copy `.env.example` and name the copy `.env` (keep it in the project root, beside `package.json`).
+2. Fill in the required values in your local `.env` file.
+3. Install dependencies with `npm install`.
+4. Start the bot with `npm start`.
+
+The application loads local environment variables through `dotenv` at startup. You can also provide the same variables through your hosting platform's private environment-variable settings instead of creating a local `.env` file.
+
+Do not upload, commit, or share `.env`. Do not put WhatsApp session data, credentials, API keys, tokens, or private identifiers in this public repository.
 
 ## Security
 
-Never commit WhatsApp auth/session folders, `.env`, tokens, private keys, logs, or runtime databases.
+The `.gitignore` file excludes `.env`, other `.env.*` files (while allowing `.env.example`), WhatsApp session/authentication folders, credentials, dependencies, and logs.
+
+If a real secret was ever committed or exposed, remove it from the repository and rotate that secret. Deleting a file from the latest commit does not erase it from Git history.
 
 ## Credits
 
