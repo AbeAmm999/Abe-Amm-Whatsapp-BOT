@@ -218,7 +218,12 @@ async function setReactionMode(ctx) {
   const option = (args[0] || '').toLowerCase()
   const requested = modeArg(args[1])
   if (option === 'settings') return showSettings(ctx)
-  if (!option) return ctx.reply('Usage: .SRM 1-10 | ALL [ON/OFF] | PRIVATE [ON/OFF] | GROUP [GROUP_ID] [ON/OFF] | GROUPS [ON/OFF] | CHAT PHONE [ON/OFF] | OFF')
+  if (option === 'reset') {
+    if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can reset Sticker Reaction settings.')
+    stickerReaction.resetAll()
+    return ctx.reply('Sticker Reaction has been reset to defaults. All saved stickers and .SRC keywords were deleted; all modes are OFF and ASR/ALL count are set to 1.')
+  }
+  if (!option) return ctx.reply('Usage: .SRM RESET | 1-10 | ALL [ON/OFF] | PRIVATE [ON/OFF] | GROUP [GROUP_ID] [ON/OFF] | GROUPS [ON/OFF] | CHAT PHONE [ON/OFF] | OFF')
   if (/^\d+$/.test(option)) {
     const n = Number(option)
     if (n < 1 || n > 10) return ctx.reply('Choose a number from 1 to 10.')
@@ -297,9 +302,22 @@ function parseSrcKeywords(raw) {
   return input.split(',').map(value => value.trim()).filter(Boolean)
 }
 async function addKeyword(ctx) {
-  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can add global Auto Reaction keywords.')
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
   const raw = (ctx.args || []).join(' ').trim()
-  if (!raw) return ctx.reply('Usage: .SRC keyword one, keyword two')
+  const action = String(ctx.args?.[0] || '').toLowerCase()
+  if (action === 'del' || action === 'delete' || action === 'remove') {
+    const requested = parseSrcKeywords((ctx.args || []).slice(1).join(' '))
+    if (!requested.length) return ctx.reply('Usage: .SRC DEL keyword')
+    const s = stickerReaction.settings()
+    const current = Array.isArray(s.keywords) ? s.keywords : []
+    const removeSet = new Set(requested.map(value => value.toLocaleLowerCase()))
+    const removed = current.filter(value => removeSet.has(String(value).trim().toLocaleLowerCase()))
+    if (!removed.length) return ctx.reply('No matching .SRC keyword found.')
+    s.keywords = current.filter(value => !removeSet.has(String(value).trim().toLocaleLowerCase()))
+    stickerReaction.write(stickerReaction.FILE, s)
+    return ctx.reply('Deleted .SRC keyword(s): ' + removed.join(' | '))
+  }
+  if (!raw) return ctx.reply('Usage: .SRC keyword one, keyword two | .SRC DEL keyword')
   const additions = parseSrcKeywords(raw)
   const s = stickerReaction.settings()
   s.keywords = Array.isArray(s.keywords) ? s.keywords : []
