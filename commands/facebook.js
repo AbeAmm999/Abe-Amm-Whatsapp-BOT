@@ -105,7 +105,7 @@ const fetchFromApi = async j => {
       const data = await request();
       const download = parseVideoUrl(data) ||
         data?.HD || data?.Normal_video || data?.hd || data?.normal;
-      if (typeof download === "string" && /^https?:\\/\\//i.test(download)) {
+      if (typeof download === "string" && /^https?:\/\//i.test(download)) {
         return { download, title: parseTitle(data) };
       }
       lastError = new Error(data?.message || data?.error || "No downloadable video URL in API response");
