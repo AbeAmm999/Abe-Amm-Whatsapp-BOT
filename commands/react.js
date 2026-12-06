@@ -55,23 +55,40 @@ function showSettings(ctx) {
   const message = `🎭 STICKER REACTION SETTINGS
 
 ALL: ${s.enabled?.all ? 'ON' : 'OFF'}
+Example: .SRM ALL ON — enable reactions in all chats.
+
 PRIVATE: ${s.enabled?.private ? 'ON' : 'OFF'}
+Example: .SRM PRIVATE ON — enable reactions in all private chats.
+
 GROUPS: ${s.enabled?.groups ? 'ON' : 'OFF'}
+Example: .SRM GROUPS ON — enable reactions in all groups.
 
 SRM Mode :
 ( ${srmMode} )
+Shows the active global mode: All, Group, Private or Off.
+
 Current Chat :
 ( ${currentMode} )
+
 Sticker Saved :
 ( ${savedCount} total saved stickers )
+Example: Reply to a sticker and send .SSR to save it.
+
 Stickers per incoming message :
 ( ${configuredCount} )
+Example: .ASR 2 — send 2 saved stickers per incoming message.
+
 Selected groups :
 ( ${selectedGroups.join(', ')} )
+Example: .SRM GROUP GROUP_ID ON — enable one selected group.
+
 Selected private chats :
 ( ${selectedChats.join(', ')} )
+Example: .SRM CHAT PHONE ON — enable one selected private chat.
+
 Keywords :
-( ${keywords.join(', ')} )`
+( ${keywords.join(', ')} )
+Example: .SRC Hi, Hello, how are you — commas separate keywords; spaces stay inside a phrase.`
 
   return ctx.reply(message)
 }
