@@ -4,49 +4,80 @@ const { igdl } = require("ruhend-scraper");
 const isHttpUrl = value => typeof value === "string" && /^https?:\/\//i.test(value);
 
 const normalizeInstagramMedia = response => {
-  const candidates = Array.isArray(response) ? response :
-    response?.data || response?.result?.data || response?.result || response?.media || [];
-  const list = Array.isArray(candidates) ? candidates : [candidates];
+  const root = response?.data || response?.result || response;
+  const mediaRoot = root?.media || root?.data?.media || root;
+  const candidates = [
+    ...(Array.isArray(response) ? response : []),
+    ...(Array.isArray(root) ? root : []),
+    ...(Array.isArray(mediaRoot?.videos) ? mediaRoot.videos.map(item => ({ ...item, type: "video" })) : []),
+    ...(Array.isArray(mediaRoot?.images) ? mediaRoot.images.map(item => ({ ...item, type: "image" })) : []),
+    ...(Array.isArray(mediaRoot?.items) ? mediaRoot.items : []),
+    ...(Array.isArray(mediaRoot?.medias) ? mediaRoot.medias : []),
+    ...(Array.isArray(mediaRoot?.carousel_media) ? mediaRoot.carousel_media : []),
+    ...(Array.isArray(root?.data) ? root.data : []),
+    ...(Array.isArray(root?.result?.data) ? root.result.data : [])
+  ];
+  if (!candidates.length && mediaRoot && typeof mediaRoot === "object") {
+    const single = mediaRoot.url || mediaRoot.video_url || mediaRoot.display_url || mediaRoot.link;
+    if (single) candidates.push(mediaRoot);
+  }
+
   const output = [];
-  for (const item of list) {
+  for (const item of candidates) {
     const url = typeof item === "string" ? item :
-      item?.url || item?.download || item?.video || item?.video_url || item?.display_url;
+      item?.url || item?.download || item?.download_url || item?.video ||
+      item?.video_url || item?.display_url || item?.link;
     if (!isHttpUrl(url)) continue;
-    const type = String(item?.type || item?.media_type || "").toLowerCase();
+    const type = String(item?.type || item?.media_type || item?.mimeType || "").toLowerCase();
     output.push({
       url,
-      type: type.includes("video") || /\.mp4(?:[?#]|$)/i.test(url) ? "video" : "image"
+      type: type.includes("video") || /\.mp4(?:[?#]|$)/i.test(url) ? "video" : "image",
+      headers: item?.headers && typeof item.headers === "object" ? item.headers : {}
     });
   }
   return [...new Map(output.map(item => [item.url, item])).values()];
 };
 
 const fetchInstagram = async url => {
-  let resolvedUrl = url;
-  try {
-    const response = await axios.get(url, {
-      timeout: 20000,
-      maxRedirects: 8,
-      responseType: "text",
-      headers: { "User-Agent": "Mozilla/5.0", Accept: "text/html,application/xhtml+xml" }
-    });
-    resolvedUrl = response?.request?.res?.responseUrl || url;
-  } catch (error) {
-    console.warn("[INSTAGRAM] Link redirect resolution skipped:", error?.message || error);
-  }
-
   let lastError;
-  for (const candidate of [...new Set([resolvedUrl, url])]) {
-    try {
-      const response = await igdl(candidate);
+  const resolvers = [
+    async () => {
+      const response = await igdl(url);
       const media = normalizeInstagramMedia(response);
-      if (media.length) return media;
-      lastError = new Error(response?.message || response?.msg || "No media URL in scraper response");
-    } catch (error) {
+      if (!media.length) throw new Error("ruhend-scraper returned no recognized media URLs; response keys: " + Object.keys(response || {}).join(","));
+      return media;
+    },
+    async () => {
+      const token = process.env.EASYDOWN_API_TOKEN;
+      if (!token) throw new Error("EASYDOWN_API_TOKEN is not configured; EasyDown fallback skipped");
+      const { data } = await axios.post(
+        "https://api.easydown.org/api/v1/platforms/instagram/parse",
+        { url },
+        {
+          timeout: 60000,
+          maxContentLength: 20 * 1024 * 1024,
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "User-Agent": "Mozilla/5.0"
+          }
+        }
+      );
+      const media = normalizeInstagramMedia(data);
+      if (!media.length) throw new Error(data?.msg || data?.message || "EasyDown returned no media URLs");
+      return media;
+    }
+  ];
+
+  for (const resolve of resolvers) {
+    try { return await resolve(); }
+    catch (error) {
       lastError = error;
+      console.error("[INSTAGRAM] Resolver failed:", error?.response?.status || "", error?.response?.data || error?.message || error);
     }
   }
-  throw lastError || new Error("Instagram scraper did not return downloadable media");
+  throw lastError || new Error("All Instagram resolvers failed");
 };
 
 module.exports = async context => {
@@ -95,7 +126,7 @@ module.exports = async context => {
     if (!sent) throw new Error("Media was found but WhatsApp could not send it");
     await sock.sendMessage(jid, { react: { text: "✅", key: msg.key } });
   } catch (error) {
-    console.error("[INSTAGRAM] Download failed:", error?.response?.status || error?.message || error);
+    console.error("[INSTAGRAM] Download failed:", error?.response?.status || "", error?.response?.data || error?.stack || error?.message || error);
     await sock.sendMessage(jid, { react: { text: "❌", key: msg.key } });
     await reply("❌ Instagram download failed. The post may be private, deleted, restricted, or the downloader service is temporarily unavailable. Try a public post or Reel link.");
   }
