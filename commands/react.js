@@ -36,11 +36,8 @@ function showSettings(ctx) {
         ? 'Private'
         : 'Off'
   const savedCount = stickerReaction.getStickers().length
-  const configuredCount = Number(s.allCount) > 1
-    ? s.allCount
-    : Number(s.randomCount) > 1
-      ? s.randomCount
-      : Number(s.perMessage) || Number(s.allCount) || 1
+  const automaticCount = Math.max(1, Math.min(10, Number(s.perMessage) || 1))
+  const allModeCount = Math.max(1, Math.min(10, Number(s.allCount) || 1))
 
   const selectedGroups = Object.entries(s.groupModes || {})
     .filter(([, enabled]) => enabled === true)
@@ -74,9 +71,13 @@ Sticker Saved :
 ( ${savedCount} total saved stickers )
 Example: Reply to a sticker and send .SSR to save it.
 
-Stickers per incoming message :
-( ${configuredCount} )
-Example: .ASR 2 — send 2 saved stickers per incoming message.
+Automatic sticker count (ASR) :
+( ${automaticCount} )
+Example: .ASR 2 — send 2 randomly selected saved stickers per incoming message.
+
+ALL mode sticker count (SRM) :
+( ${allModeCount} )
+Example: .SRM 2 — set the sticker count when ALL mode is enabled.
 
 Selected groups :
 ( ${selectedGroups.join(', ')} )
