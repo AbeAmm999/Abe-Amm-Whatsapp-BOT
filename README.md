@@ -6,29 +6,30 @@ A WhatsApp multi-device bot project based on the supplied VANGUARD MD source arc
 
 ## Project package
 
-The complete prepared source package is available as **ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿-Whatsapp-BOT.zip** in the project conversation attachment.
+The project source is maintained in this repository. Keep runtime credentials and generated user data outside GitHub.
 
 ## Environment configuration
 
-This repository intentionally does **not** contain a real `.env` file. GitHub stores only `.env.example`, which is a safe template with empty values.
+This public repository contains only `.env.example`, a template with empty values. It does not contain the private `.env` file.
 
-For a local copy of the project:
+For a local copy:
 
-1. Copy `.env.example` and name the copy `.env` (keep it in the project root, beside `package.json`).
-2. Fill in the required values in your local `.env` file.
-3. Install dependencies with `npm install`.
-4. Start the bot with `npm start`.
+1. Copy `.env.example` to `.env` in the project root, beside `package.json`.
+2. Set `PHONE_NUMBER` if pairing by phone number, or set `SESSION_ID` if using a session ID.
+3. Keep `.env` private. Never commit or share it.
+4. Install dependencies with `npm install` and start with `npm start`.
 
-The application loads local environment variables through `dotenv` at startup. You can also provide the same variables through your hosting platform's private environment-variable settings instead of creating a local `.env` file.
+The application loads `.env` with `dotenv` at startup. The pairing code reads `PHONE_NUMBER` (or `PHONE`) and `SESSION_ID`; `PAIR_NUMBER` and `FORCE_PAIRING` are not runtime variables in the current source.
 
-Do not upload, commit, or share `.env`. Do not put WhatsApp session data, credentials, API keys, tokens, or private identifiers in this public repository.
+## Repository layout and security
 
-## Security
+- Keep source code, command modules, helper functions, static assets, and required documentation in GitHub.
+- Keep `.env`, WhatsApp session folders, authentication credentials, local databases, logs, temporary files, and generated Sticker Reaction data out of this public repository.
+- `config.json` and `defaults.js` remain in the repository because the bot uses them as configuration defaults. Personal owner phone/JID values are intentionally blank in the public defaults; the active WhatsApp session supplies its owner identity at runtime.
+- `.gitignore` excludes local secrets and generated runtime data while leaving the static `data/` directory available for required project files.
 
-The `.gitignore` file excludes `.env`, other `.env.*` files (while allowing `.env.example`), WhatsApp session/authentication folders, credentials, dependencies, and logs.
-
-If a real secret was ever committed or exposed, remove it from the repository and rotate that secret. Deleting a file from the latest commit does not erase it from Git history.
+If a credential or session secret was previously committed, deleting it from the latest version does not erase it from Git history. Rotate exposed credentials and invalidate any exposed WhatsApp session.
 
 ## Credits
 
-This repository is a customized project package. Preserve upstream licenses and attribution notices included in the source.
+This is a customized project package. Preserve upstream licenses and attribution notices included in the source.
