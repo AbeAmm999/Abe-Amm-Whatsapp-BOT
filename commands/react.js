@@ -150,7 +150,8 @@ function validUserStickers(list) {
 }
 
 function listSavedStickers(ctx) {
-  const stored = stickerReaction.saved()[ctx.sender]\n  const raw = Array.isArray(stored) ? stored : []
+  const stored = stickerReaction.saved()[ctx.sender]
+  const raw = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(raw)
   if (!valid.length) {
     const invalidCount = Array.isArray(raw) ? raw.length : 0
@@ -167,7 +168,8 @@ function listSavedStickers(ctx) {
 
 function removeSavedStickers(ctx) {
   const saved = stickerReaction.saved()
-  const stored = saved[ctx.sender]\n  const list = Array.isArray(stored) ? stored : []
+  const stored = saved[ctx.sender]
+  const list = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(list)
   const arg = String(ctx.args?.[0] || '').toLowerCase()
   if (!list.length) return ctx.reply('You have no saved stickers.')
