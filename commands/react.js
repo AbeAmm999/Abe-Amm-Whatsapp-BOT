@@ -222,12 +222,8 @@ async function setRandomReactionCount(ctx) {
 }
 
 function parseSrcKeywords(raw) {
-  const input = String(raw || '').trim();
-  if (!input) return [];
-  // Commas, pipes and newlines separate entries. Quoted text keeps a
-  // multi-word phrase together; otherwise plain words become individual keywords.
-  const parts = input.match(/"[^"]+"|'[^']+'|[^,|\\s]+/g) || [];
-  return parts.map(value => value.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  // A comma is the only delimiter. Spaces remain part of the same keyword.
+  return String(raw || '').split(',').map(value => value.trim()).filter(Boolean)
 }
 async function addKeyword(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can add global Auto Reaction keywords.')
