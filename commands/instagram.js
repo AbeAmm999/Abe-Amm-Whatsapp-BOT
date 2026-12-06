@@ -105,21 +105,40 @@ module.exports = async context => {
     for (let index = 0; index < media.length; index++) {
       const item = media[index];
       try {
+        // Download the media first; passing a remote URL directly to Baileys
+        // can fail when the host requires headers or blocks WhatsApp's fetch.
+        const response = await axios.get(item.url, {
+          responseType: "arraybuffer",
+          timeout: 60000,
+          maxContentLength: 100 * 1024 * 1024,
+          maxBodyLength: 100 * 1024 * 1024,
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+            ...(item.headers || {})
+          }
+        });
+        const buffer = Buffer.from(response.data);
+        if (!buffer.length) throw new Error("Instagram media download returned an empty file");
+        const contentType = String(response.headers?.["content-type"] || "").toLowerCase();
+        if (contentType.includes("text/html")) {
+          throw new Error("Instagram media URL returned an HTML page instead of media");
+        }
         if (item.type === "video") {
           await sock.sendMessage(jid, {
-            video: { url: item.url },
-            mimetype: "video/mp4",
+            video: buffer,
+            mimetype: contentType.startsWith("video/") ? contentType : "video/mp4",
             caption: "_POWERED BY VANGUARD MD_"
           }, { quoted: msg });
         } else {
           await sock.sendMessage(jid, {
-            image: { url: item.url },
+            image: buffer,
+            mimetype: contentType.startsWith("image/") ? contentType : "image/jpeg",
             caption: "_POWERED BY VANGUARD MD_"
           }, { quoted: msg });
         }
         sent++;
       } catch (error) {
-        console.error("[INSTAGRAM] Media send failed:", error?.message || error);
+        console.error("[INSTAGRAM] Media send failed:", error?.response?.status || "", error?.message || error);
       }
       if (index < media.length - 1) await new Promise(resolve => setTimeout(resolve, 1000));
     }
