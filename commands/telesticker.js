@@ -11,40 +11,41 @@ const {
 const webp = require("node-webpmux");
 const config = require("../config");
 const defaults = require("../defaults");
-const BOT_TOKEN = "7801479976:AAGuPLa7kXXBYz6XUSR_ll2SR5V_W6oHl4";
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || config.telegramBotToken || defaults.telegramBotToken;
 const delay = a => new Promise(b => setTimeout(b, a));
 const fetchJson = c => {
   return new Promise((d, e) => {
-    https.get(c, {
-      headers: {
-        "User-Agent": "node"
-      }
-    }, f => {
-      let g = "";
-      f.on("data", h => {
-        g += h;
-      });
-      f.on("end", () => {
-        try {
-          d(JSON.parse(g));
-        } catch (i) {
-          e(i);
+    const request = https.get(c, {
+      headers: { "User-Agent": "node" }
+    }, response => {
+      let body = "";
+      response.on("data", chunk => { body += chunk; });
+      response.on("end", () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          return e(new Error("Telegram API returned HTTP " + response.statusCode));
         }
+        try { d(JSON.parse(body)); } catch (error) { e(error); }
       });
-    }).on("error", e);
+    });
+    request.setTimeout(20000, () => request.destroy(new Error("Telegram API request timed out")));
+    request.on("error", e);
   });
 };
 const fetchBuffer = j => {
-  return new Promise((k, l) => {
-    https.get(j, {
-      headers: {
-        "User-Agent": "node"
+  return new Promise((resolve, reject) => {
+    const request = https.get(j, {
+      headers: { "User-Agent": "node" }
+    }, response => {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        response.resume();
+        return reject(new Error("Telegram file download returned HTTP " + response.statusCode));
       }
-    }, m => {
-      const n = [];
-      m.on("data", o => n.push(o));
-      m.on("end", () => k(Buffer.concat(n)));
-    }).on("error", l);
+      const chunks = [];
+      response.on("data", chunk => chunks.push(chunk));
+      response.on("end", () => resolve(Buffer.concat(chunks)));
+    });
+    request.setTimeout(30000, () => request.destroy(new Error("Telegram file download timed out")));
+    request.on("error", reject);
   });
 };
 const toWebp = (p, q, r) => {
@@ -98,6 +99,9 @@ module.exports = async al => {
     sock: ao,
     jid: ap
   } = al;
+  if (!BOT_TOKEN) {
+    return am("❌ Telegram bot token is not configured. Set TELEGRAM_BOT_TOKEN in the server environment.");
+  }
   if (!an[0]) {
     return am("┃ 📦 Sent: *");
   }
