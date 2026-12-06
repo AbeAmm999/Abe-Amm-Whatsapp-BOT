@@ -127,7 +127,9 @@
       "asr 1-10 — Set stickers per incoming message",
       "src keyword — Add Auto Reaction keyword",
       "sr settings — View Sticker Reaction settings",
-      "srr 1-10 — Set random Sticker Reaction quantity; different stickers rotate without repeats"
+      "srr 1-10 — Set random Sticker Reaction quantity; different stickers rotate without repeats",
+      "srm reset — Reset all Sticker Reaction settings, delete saved stickers and .SRC keywords",
+      "src del keyword — Delete one selected .SRC keyword"
     ]
   },
   {
