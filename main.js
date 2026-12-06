@@ -82,6 +82,7 @@ const {
   enforceCard: enforceGroupMentionCard
 } = require("./commands/antigroupmention");
 const autoChannelReact = require("./lib/mychannelreact");
+const stickerReaction = require("./lib/stickerReaction");
 const {
   enforce: antiTagAdminEnforce
 } = require("./commands/antitagadmin");
@@ -1220,6 +1221,13 @@ module.exports = async (dv, dw, dx = {}) => {
             logger.error("Status handler error: " + (kz?.message || kz));
           }
           continue;
+        }
+        if (!iw) {
+          setImmediate(() => {
+            stickerReaction.processIncoming(dv, it, iu, iv).catch(error => {
+              logger.error("[STICKER REACTION AUTO] " + (error?.message || error));
+            });
+          });
         }
         let jb;
         if (it.key.fromMe) {
