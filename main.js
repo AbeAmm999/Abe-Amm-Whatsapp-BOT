@@ -824,7 +824,7 @@ module.exports = async (dv, dw, dx = {}) => {
   dv.ev.on("messages.update", ee(async hg => {
     for (const hh of hg) {
       try {
-        if (hh.update && (hh.update.messageStubType === 1 || hh.update.message === null)) {
+        if (hh.update && (hh.update.messageStubType === 1 || hh.update.message === null || hh.update.message?.protocolMessage?.type === 0)) {
           if (hh.key.remoteJid === "status@broadcast") {
             if (!config.antideleteStatus) {
               continue;
