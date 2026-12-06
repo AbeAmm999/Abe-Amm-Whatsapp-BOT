@@ -222,7 +222,8 @@ async function setRandomReactionCount(ctx) {
 }
 
 function parseSrcKeywords(raw) {
-  return String(raw || '').split(',').map(v => v.trim()).filter(Boolean)
+  // A comma is the only delimiter. Spaces remain part of the same keyword.
+  return String(raw || '').split(',').map(value => value.trim()).filter(Boolean)
 }
 async function addKeyword(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can add global Auto Reaction keywords.')
