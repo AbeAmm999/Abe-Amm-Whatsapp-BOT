@@ -122,7 +122,8 @@ async function saveSticker(ctx) {
     const buffer = await stickerReaction.stickerBuffer(ctx, quoted)
     if (!stickerReaction.decodeSavedSticker({ buffer: buffer.toString('base64') })) throw new Error('Invalid WebP sticker data. Please try saving the sticker again.')
     const saved = stickerReaction.saved()
-    const list = saved[ctx.sender] || (saved[ctx.sender] = [])
+    const owner = await stickerReaction.savedStickerOwner(ctx.sock, ctx.sender, saved)
+    const list = saved[owner.owner] || (saved[owner.owner] = [])
     const incomingHash = crypto.createHash('sha256').update(buffer).digest('hex')
     const alreadySaved = list.some(item => {
       const existingBuffer = stickerReaction.decodeSavedSticker(item)
@@ -149,8 +150,10 @@ function validUserStickers(list) {
     .filter(entry => !!entry.buffer)
 }
 
-function listSavedStickers(ctx) {
-  const stored = stickerReaction.saved()[ctx.sender]
+async function listSavedStickers(ctx) {
+  const store = stickerReaction.saved()
+  const owner = await stickerReaction.savedStickerOwner(ctx.sock, ctx.sender, store)
+  const stored = store[owner.owner]
   const raw = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(raw)
   if (!valid.length) {
@@ -166,15 +169,16 @@ function listSavedStickers(ctx) {
     suffix + '\n\nUse .RSR 1-' + valid.length + ' or .RSR All to remove.')
 }
 
-function removeSavedStickers(ctx) {
+async function removeSavedStickers(ctx) {
   const saved = stickerReaction.saved()
-  const stored = saved[ctx.sender]
+  const owner = await stickerReaction.savedStickerOwner(ctx.sock, ctx.sender, saved)
+  const stored = saved[owner.owner]
   const list = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(list)
   const arg = String(ctx.args?.[0] || '').toLowerCase()
   if (!list.length) return ctx.reply('You have no saved stickers.')
   if (arg === 'all') {
-    saved[ctx.sender] = []
+    saved[owner.owner] = []
     stickerReaction.write(stickerReaction.SAVED, saved)
     return ctx.reply('All your saved sticker records were removed.')
   }
@@ -184,7 +188,7 @@ function removeSavedStickers(ctx) {
   }
   const selected = valid[n - 1]
   list.splice(selected.index, 1)
-  saved[ctx.sender] = list
+  saved[owner.owner] = list
   stickerReaction.write(stickerReaction.SAVED, saved)
   return ctx.reply('Sticker ' + n + ' removed. ' + (valid.length - 1) + ' valid sticker(s) remaining.')
 }
