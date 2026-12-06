@@ -1,7 +1,19 @@
 const axios = require("axios");
 const { igdl } = require("ruhend-scraper");
 
-const isHttpUrl = value => typeof value === "string" && /^https?:\/\//i.test(value);
+const isHttpUrl = value => {
+  if (typeof value !== "string") return false;
+  try {
+    const parsed = new URL(value);
+    const host = parsed.hostname.toLowerCase();
+    if (!["http:", "https:"].includes(parsed.protocol)) return false;
+    if (!host.includes(".") || /[^a-z0-9.-]/i.test(host)) return false;
+    if (host === "snapsave.app" || host.endsWith(".snapsave.app")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const normalizeInstagramMedia = response => {
   const root = response?.data || response?.result || response;
@@ -24,10 +36,17 @@ const normalizeInstagramMedia = response => {
 
   const output = [];
   for (const item of candidates) {
-    const url = typeof item === "string" ? item :
-      item?.url || item?.download || item?.download_url || item?.video ||
-      item?.video_url || item?.display_url || item?.link;
-    if (!isHttpUrl(url)) continue;
+    const possibleUrls = typeof item === "string" ? [item] : [
+      item?.download_url,
+      item?.download,
+      item?.video_url,
+      item?.video,
+      item?.display_url,
+      item?.url,
+      item?.link
+    ];
+    const url = possibleUrls.find(isHttpUrl);
+    if (!url) continue;
     const type = String(item?.type || item?.media_type || item?.mimeType || "").toLowerCase();
     output.push({
       url,
@@ -44,7 +63,7 @@ const fetchInstagram = async url => {
     async () => {
       const response = await igdl(url);
       const media = normalizeInstagramMedia(response);
-      if (!media.length) throw new Error("ruhend-scraper returned no recognized media URLs; response keys: " + Object.keys(response || {}).join(","));
+      if (!media.length) throw new Error("ruhend-scraper returned no valid direct media URLs; downloader landing-page URLs are rejected; response keys: " + Object.keys(response || {}).join(","));
       return media;
     },
     async () => {
