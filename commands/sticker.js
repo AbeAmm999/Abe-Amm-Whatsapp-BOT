@@ -72,12 +72,54 @@ async function downloadMedia(ctx, media) {
 async function makeVideoSticker(input) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vanguard-sticker-'));
   const inputPath = path.join(dir, 'input.mp4');
-  const outputPath = path.join(dir, 'output.mp4');
+  const outputPath = path.join(dir, 'output.webp');
+  const attempts = [
+    { size: 512, fps: 15, quality: 48 },
+    { size: 448, fps: 15, quality: 42 },
+    { size: 384, fps: 12, quality: 38 },
+    { size: 320, fps: 10, quality: 34 }
+  ];
+
   try {
     fs.writeFileSync(inputPath, input);
     const ffmpeg = getFfmpegPath();
-    await execFileAsync(ffmpeg, ['-y', '-i', inputPath, '-t', '6', '-vf', 'scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos,fps=15,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000', '-an', '-c:v', 'libwebp', '-loop', '0', '-preset', 'default', '-q:v', '55', '-compression_level', '6', outputPath], { timeout: 90000, maxBuffer: 1024 * 1024 * 4 });
-    return fs.readFileSync(outputPath);
+    let lastSize = 0;
+
+    for (const attempt of attempts) {
+      try { fs.unlinkSync(outputPath); } catch {}
+      const size = attempt.size;
+      const filter =
+        `fps=${attempt.fps},scale=${size}:${size}:force_original_aspect_ratio=decrease:flags=lanczos,` +
+        `pad=${size}:${size}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=yuva420p`;
+
+      await execFileAsync(ffmpeg, [
+        '-y', '-hide_banner', '-i', inputPath,
+        '-t', '6',
+        '-vf', filter,
+        '-an', '-sn', '-dn',
+        '-c:v', 'libwebp',
+        '-lossless', '0',
+        '-q:v', String(attempt.quality),
+        '-compression_level', '4',
+        '-preset', 'default',
+        '-loop', '0',
+        '-threads', '1',
+        '-f', 'webp',
+        outputPath
+      ], { timeout: 90000, maxBuffer: 1024 * 1024 });
+
+      lastSize = fs.statSync(outputPath).size;
+      if (lastSize > 0 && lastSize <= 480 * 1024) {
+        const result = fs.readFileSync(outputPath);
+        if (result.length < 16 || result.subarray(0, 4).toString() !== 'RIFF' ||
+            result.subarray(8, 12).toString() !== 'WEBP') {
+          throw new Error('FFmpeg output is not a valid WebP file.');
+        }
+        return result;
+      }
+    }
+
+    throw new Error(`Video sticker is too large after compression (${Math.ceil(lastSize / 1024)} KB). Try a shorter video.`);
   } finally {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
   }
@@ -108,7 +150,11 @@ module.exports = async function sticker(ctx) {
       quality: 88,
       background: '#00000000'
     });
-    await sock.sendMessage(jid, { sticker: await sticker.toBuffer() }, { quoted: msg });
+    const stickerBuffer = await sticker.toBuffer();
+    if (stickerBuffer.length > 500 * 1024) {
+      throw new Error(`Sticker exceeds WhatsApp's 500 KB size limit (${Math.ceil(stickerBuffer.length / 1024)} KB).`);
+    }
+    await sock.sendMessage(jid, { sticker: stickerBuffer }, { quoted: msg });
     await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
   } catch (error) {
     console.error('[STICKER]', error?.stack || error);
