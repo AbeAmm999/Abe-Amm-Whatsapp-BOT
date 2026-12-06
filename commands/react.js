@@ -28,6 +28,13 @@ function showSettings(ctx) {
   const s = stickerReaction.settings()
   const currentJid = String(ctx.jid || '').replace(/:[0-9]+@/, '@')
   const currentMode = ctx.fromGroup || currentJid.endsWith('@g.us') ? 'Group' : 'Private'
+  const srmMode = s.enabled?.all
+    ? 'All'
+    : s.enabled?.groups
+      ? 'Group'
+      : s.enabled?.private
+        ? 'Private'
+        : 'Off'
   const savedCount = stickerReaction.getStickers().length
   const configuredCount = Number(s.allCount) > 1
     ? s.allCount
@@ -51,7 +58,9 @@ ALL: ${s.enabled?.all ? 'ON' : 'OFF'}
 PRIVATE: ${s.enabled?.private ? 'ON' : 'OFF'}
 GROUPS: ${s.enabled?.groups ? 'ON' : 'OFF'}
 
-Current Mode :
+SRM Mode :
+( ${srmMode} )
+Current Chat :
 ( ${currentMode} )
 Sticker Saved :
 ( ${savedCount} total saved stickers )
@@ -224,9 +233,8 @@ async function setRandomReactionCount(ctx) {
 function parseSrcKeywords(raw) {
   const input = String(raw || '').trim()
   if (!input) return []
-  // Commas, pipes and whitespace separate keywords. Quote multi-word phrases.
-  const parts = input.match(/"[^"]+"|'[^']+'|[^,|\s]+/g) || []
-  return parts.map(value => value.trim().replace(/^["']|["']$/g, '')).filter(Boolean)
+  // A comma is the only delimiter; spaces remain part of a phrase.
+  return input.split(',').map(value => value.trim()).filter(Boolean)
 }
 async function addKeyword(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can add global Auto Reaction keywords.')
