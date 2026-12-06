@@ -825,15 +825,26 @@ module.exports = async (dv, dw, dx = {}) => {
     for (const hh of hg) {
       try {
         if (hh.update && (hh.update.messageStubType === 1 || hh.update.message === null || hh.update.message?.protocolMessage?.type === 0)) {
-          if (hh.key.remoteJid === "status@broadcast") {
+          // For protocol-message revokes, the deleted message is identified by
+          // protocolMessage.key; hh.key may identify the revoke notification itself.
+          const deletedMessageKey = hh.update.message?.protocolMessage?.key || hh.key;
+          const deletedRemoteJid = deletedMessageKey?.remoteJid || hh.key.remoteJid;
+          const deletedMessageId = deletedMessageKey?.id || hh.key.id;
+          if (deletedRemoteJid === "status@broadcast" || hh.key.remoteJid === "status@broadcast") {
             if (!config.antideleteStatus) {
               continue;
             }
-            const ht = saveMessage.getStored(hh.key.id);
+            const ht = saveMessage.getStored(deletedMessageId);
             if (!ht) {
+              logger.warn("[STATUS ANTIDELETE] Stored status not found: " + (deletedMessageId || "unknown"));
               continue;
             }
-            const hu = (config.ownerNumber || defaults.ownerNumber) + "@s.whatsapp.net";
+            const ownerDigits = normalizeOwnerNumber(config.ownerNumber || defaults.ownerNumber);
+            const hu = ownerDigits ? ownerDigits + "@s.whatsapp.net" : normalizeJid(config.ownerJid || defaults.ownerJid);
+            if (!hu) {
+              logger.error("[STATUS ANTIDELETE] Owner private JID is not configured.");
+              continue;
+            }
             const hv = (ht.sender || "").split("@")[0].split(":")[0];
             const hw = (hh.key.participant || hh.key.remoteJid || "").split("@")[0].split(":")[0];
             const hx = hv === hw;
