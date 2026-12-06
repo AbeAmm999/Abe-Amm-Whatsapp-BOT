@@ -30,8 +30,8 @@
   },
   "groupevents": "on",
   "groupeventsmsg": {
-    "promote": "╭───────────────━⊷\\n┃ ⭐ *PROMOTED*\\n╰───────────────━⊷\\n┃ 🎉 {target} is now an admin!\\n┃ 👤 *By:* {promoter}\\n╰───────────────━⊷",
-    "demote": "╭───────────────━⊷\\n┃ 🔽 *DEMOTED*\\n╰───────────────━⊷\\n┃ 📉 {target} has been demoted.\\n┃ 👤 *By:* {demoter}\\n╰───────────────━⊷"
+    "promote": "╭───────────────━⊷\n┃ ⭐ *PROMOTED*\n╰───────────────━⊷\n┃ 🎉 {target} is now an admin!\n┃ 👤 *By:* {promoter}\n╰───────────────━⊷",
+    "demote": "╭───────────────━⊷\n┃ 🔽 *DEMOTED*\n╰───────────────━⊷\n┃ 📉 {target} has been demoted.\n┃ 👤 *By:* {demoter}\n╰───────────────━⊷"
   },
   "autoReact": "off",
   "autoReactCustom": [],
