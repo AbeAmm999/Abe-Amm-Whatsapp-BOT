@@ -90,7 +90,7 @@ const fetchFromApi = async j => {
       return response.data;
     },
     async () => {
-      const response = await axios.get("https://backend4.tioo.eu.org/get/api/downloader/fbdown", {
+      const response = await axios.get("https://backend4.tioo.eu.org/api/downloader/fbdown", {
         ...AXIOS_OPTS,
         params: { url: j },
         validateStatus: status => status >= 200 && status < 500
