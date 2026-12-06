@@ -1,7 +1,7 @@
 module.exports = {
   "botName": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿",
   "prefix": ".",
-  "ownerNumber": "6738999443",
+  "ownerNumber": "",
   "sudoNumbers": [],
   "mode": "private",
   "autoRead": "off",
@@ -30,17 +30,14 @@ module.exports = {
   },
   "groupevents": "on",
   "groupeventsmsg": {
-    "promote": "╭───────────────━⊷\n┃ ⭐ *PROMOTED*\n╰───────────────━⊷\n┃ 🎉 {target} is now an admin!\n┃ 👤 *By:* {promoter}\n╰───────────────━⊷",
-    "demote": "╭───────────────━⊷\n┃ 🔽 *DEMOTED*\n╰───────────────━⊷\n┃ 📉 {target} has been demoted.\n┃ 👤 *By:* {demoter}\n╰───────────────━⊷"
+    "promote": "╭───────────────━⊷\\n┃ ⭐ *PROMOTED*\\n╰───────────────━⊷\\n┃ 🎉 {target} is now an admin!\\n┃ 👤 *By:* {promoter}\\n╰───────────────━⊷",
+    "demote": "╭───────────────━⊷\\n┃ 🔽 *DEMOTED*\\n╰───────────────━⊷\\n┃ 📉 {target} has been demoted.\\n┃ 👤 *By:* {demoter}\\n╰───────────────━⊷"
   },
   "autoReact": "off",
   "autoReactCustom": [],
   "autoSaveStatus": "off",
   "autoSaveStatusNumbers": [],
-  "statusEmojis": [
-    "🧡",
-    "💙"
-  ],
+  "statusEmojis": ["🧡", "💙"],
   "defaultTimezone": "Asia/Brunei",
   "antidelete": "all",
   "antideleteCustom": [],
@@ -74,8 +71,8 @@ module.exports = {
   "repoUrl": "https://github.com/mradminblue/vanguardmd",
   "repoName": "VANGUARD MD",
   "repoDesc": "A powerful WhatsApp bot built with Baileys",
-  "ownerJid": "6738999443:19@s.whatsapp.net",
-  "ownerLid": "99059259969736:19@lid",
+  "ownerJid": "",
+  "ownerLid": "",
   "packname": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿🔉",
   "author": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿",
   "stickerPackname": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿🔉",
