@@ -150,7 +150,7 @@ function validUserStickers(list) {
 }
 
 function listSavedStickers(ctx) {
-  const raw = stickerReaction.saved()[ctx.sender] || []
+  const stored = stickerReaction.saved()[ctx.sender]\n  const raw = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(raw)
   if (!valid.length) {
     const invalidCount = Array.isArray(raw) ? raw.length : 0
@@ -159,15 +159,15 @@ function listSavedStickers(ctx) {
       : 'No saved stickers yet. Reply to a sticker with .SSR.')
   }
   const invalidCount = raw.length - valid.length
-  const suffix = invalidCount ? '\\n\\n⚠️ ' + invalidCount + ' invalid record(s) hidden; they have not been deleted.' : ''
-  return ctx.reply('🎭 YOUR VALID SAVED STICKERS (' + valid.length + ')\\n' +
-    valid.map((_, i) => 'Sticker ' + (i + 1)).join('\\n') +
-    suffix + '\\n\\nUse .RSR 1-' + valid.length + ' or .RSR All to remove.')
+  const suffix = invalidCount ? '\n\n⚠️ ' + invalidCount + ' invalid record(s) hidden; they have not been deleted.' : ''
+  return ctx.reply('🎭 YOUR VALID SAVED STICKERS (' + valid.length + ')\n' +
+    valid.map((_, i) => 'Sticker ' + (i + 1)).join('\n') +
+    suffix + '\n\nUse .RSR 1-' + valid.length + ' or .RSR All to remove.')
 }
 
 function removeSavedStickers(ctx) {
   const saved = stickerReaction.saved()
-  const list = saved[ctx.sender] || []
+  const stored = saved[ctx.sender]\n  const list = Array.isArray(stored) ? stored : []
   const valid = validUserStickers(list)
   const arg = String(ctx.args?.[0] || '').toLowerCase()
   if (!list.length) return ctx.reply('You have no saved stickers.')
