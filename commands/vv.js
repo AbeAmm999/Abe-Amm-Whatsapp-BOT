@@ -68,8 +68,8 @@ async function downloadVO(ctx, original, mediaMessage, mediaType) {
     throw new Error('Quoted message key is incomplete; cannot retrieve media');
   }
 
-  const ownJid = String(ctx.sock?.user?.id || '').replace(/:\\d+@/, '@');
-  const quotedSender = String(quoted.participant || quoted.sender || '').replace(/:\\d+@/, '@');
+  const ownJid = String(ctx.sock?.user?.id || '').replace(/:\d+@/, '@');
+  const quotedSender = String(quoted.participant || quoted.sender || '').replace(/:\d+@/, '@');
   const key = { remoteJid, id, fromMe: Boolean(quoted.fromMe || (ownJid && quotedSender === ownJid)) };
   if (remoteJid.endsWith('@g.us') && quotedSender) key.participant = quotedSender;
 
