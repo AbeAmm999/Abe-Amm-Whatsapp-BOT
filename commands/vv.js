@@ -92,8 +92,33 @@ async function downloadVO(ctx, original, mediaMessage, mediaType) {
   if (remoteJid.endsWith('@g.us') && quotedSender) key.participant = quotedSender;
 
   const syntheticMessage = { key, message: original };
+  let downloadSource = syntheticMessage;
+
+  // If WhatsApp's quoted payload has no URL/directPath at all, request a
+  // fresh upload explicitly. reuploadRequest alone only helps after an
+  // HTTP media fetch has started and the server reports an expired URL.
+  if (!mediaMessage?.url && !mediaMessage?.directPath &&
+      typeof ctx.sock?.updateMediaMessage === 'function') {
+    try {
+      const refreshed = await ctx.sock.updateMediaMessage(syntheticMessage);
+      if (refreshed?.message) downloadSource = refreshed;
+    } catch (refreshError) {
+      console.warn('[VV] Explicit media re-upload failed:', refreshError.message);
+    }
+  }
+
+  const refreshedPayload = unwrapMessage(downloadSource.message);
+  const refreshedMedia = refreshedPayload?.[mediaType + 'Message'] || mediaMessage;
+  if (refreshedMedia?.url || refreshedMedia?.directPath) {
+    try {
+      return await collectStream(await downloadContentFromMessage(refreshedMedia, mediaType));
+    } catch (error) {
+      console.warn('[VV] Refreshed direct download failed; trying Baileys message download:', error.message);
+    }
+  }
+
   const buffer = await downloadMediaMessage(
-    syntheticMessage,
+    downloadSource,
     'buffer',
     {},
     { reuploadRequest: message => ctx.sock.updateMediaMessage(message) }
