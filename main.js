@@ -1301,7 +1301,9 @@ module.exports = async (dv, dw, dx = {}) => {
           }
         }
         autoChannelReact(dv, it).catch(() => {});
-        enforceAntiViewOnce(dv, it, config).catch(() => {});
+        enforceAntiViewOnce(dv, it, config).catch(error => {
+          console.error("[AntiViewOnce] Handler error:", error?.stack || error);
+        });
         if (!jc && it.message?.stickerMessage) {
           try {
             const {
