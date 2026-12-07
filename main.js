@@ -481,18 +481,25 @@ const getMentions = cn => {
   return [];
 };
 const isViewOnce = cr => {
-  const cs = cr.message;
-  if (!cs) {
-    return false;
-  }
-  if (cs.viewOnceMessage || cs.viewOnceMessageV2 || cs.viewOnceMessageV2Extension) {
-    return true;
-  }
-  if (cs.imageMessage && cs.imageMessage.viewOnce) {
-    return true;
-  }
-  if (cs.videoMessage && cs.videoMessage.viewOnce) {
-    return true;
+  const queue = [cr?.message];
+  const seen = new Set();
+  let checked = 0;
+  while (queue.length && checked++ < 40) {
+    const current = queue.shift();
+    if (!current || typeof current !== "object" || seen.has(current)) continue;
+    seen.add(current);
+
+    if (current.viewOnceMessage || current.viewOnceMessageV2 || current.viewOnceMessageV2Extension) {
+      return true;
+    }
+    if (current.imageMessage?.viewOnce || current.videoMessage?.viewOnce) {
+      return true;
+    }
+
+    for (const name of ["ephemeralMessage", "deviceSentMessage", "documentWithCaptionMessage", "editedMessage"]) {
+      const nested = current[name]?.message;
+      if (nested && typeof nested === "object") queue.push(nested);
+    }
   }
   return false;
 };
