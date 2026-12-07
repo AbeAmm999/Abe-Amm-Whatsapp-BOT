@@ -51,36 +51,34 @@ async function collectStream(stream) {
 }
 
 async function downloadVO(ctx, original, mediaMessage, mediaType) {
-  // Fast path for media objects that already carry a usable media URL/path.
+  // Try direct media download first when Baileys has a usable media path.
   if (mediaMessage?.url || mediaMessage?.directPath) {
     try {
       return await collectStream(await downloadContentFromMessage(mediaMessage, mediaType));
     } catch (error) {
-      console.warn('[VV] Direct media download failed; trying message download:', error.message);
+      console.warn('[VV] Direct media download failed; trying quoted-message reupload:', error.message);
     }
   }
 
-  // Quoted-message context can retain the media key even when url/directPath
-  // is absent. Let Baileys resolve/re-upload the media using the original key.
+  // Rebuild the quoted message key so Baileys can request a fresh media URL.
   const quoted = ctx.quoted || {};
-  const key = {
-    remoteJid: quoted.remoteJid || ctx.jid,
-    id: quoted.stanzaId || quoted.id,
-    fromMe: false
-  };
-  if (quoted.participant || quoted.sender) {
-    key.participant = quoted.participant || quoted.sender;
-  }
-  if (!key.id || !key.remoteJid) {
+  const remoteJid = quoted.remoteJid || ctx.jid;
+  const id = quoted.stanzaId || quoted.id;
+  if (!id || !remoteJid) {
     throw new Error('Quoted message key is incomplete; cannot retrieve media');
   }
+
+  const ownJid = String(ctx.sock?.user?.id || '').replace(/:\\d+@/, '@');
+  const quotedSender = String(quoted.participant || quoted.sender || '').replace(/:\\d+@/, '@');
+  const key = { remoteJid, id, fromMe: Boolean(quoted.fromMe || (ownJid && quotedSender === ownJid)) };
+  if (remoteJid.endsWith('@g.us') && quotedSender) key.participant = quotedSender;
 
   const syntheticMessage = { key, message: original };
   const buffer = await downloadMediaMessage(
     syntheticMessage,
     'buffer',
     {},
-    { reuploadRequest: ctx.sock.updateMediaMessage }
+    { reuploadRequest: message => ctx.sock.updateMediaMessage(message) }
   );
   if (!Buffer.isBuffer(buffer) || !buffer.length) {
     throw new Error('Empty media response');
