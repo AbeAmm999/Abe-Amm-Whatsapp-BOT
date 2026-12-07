@@ -1462,7 +1462,7 @@ module.exports = async (dv, dw, dx = {}) => {
           saveMessage(it, jb, iu).catch(() => {});
 
           if (isViewOnce(it)) {
-            saveViewOnce(it, jb, iu).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
+            saveViewOnce(it, jb, iu, dv).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
           }
           if (isSudo(jb, jd)) {
             const lt = getPrefix();
@@ -1904,7 +1904,7 @@ module.exports = async (dv, dw, dx = {}) => {
 
 
         if (isViewOnce(it)) {
-          saveViewOnce(it, jb, iu).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
+          saveViewOnce(it, jb, iu, dv).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
         }
         if (!jc && isSudo(jb, jd)) {
           learnAlias(jb, jg, true, false);
