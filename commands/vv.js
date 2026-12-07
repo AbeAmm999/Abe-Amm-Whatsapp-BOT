@@ -5,6 +5,8 @@ const {
   downloadMediaMessage
 } = require('@whiskeysockets/baileys');
 const { jidToNum } = require('../lib/utils');
+const fs = require('fs');
+const { getViewOnce } = require('../lib/messageStore');
 const config = require('../config');
 const defaults = require('../defaults');
 const botName = config.botName || defaults.botName || 'VANGUARD MD';
@@ -51,6 +53,22 @@ async function collectStream(stream) {
 }
 
 async function downloadVO(ctx, original, mediaMessage, mediaType) {
+  // Prefer the media cache populated when the original View Once arrived.
+  // Quoted View Once payloads may omit url/directPath, so a reconstructed
+  // WAMessage cannot always be downloaded directly by Baileys.
+  const quotedId = ctx.quoted?.stanzaId || ctx.quoted?.id;
+  if (quotedId) {
+    try {
+      const cached = getViewOnce(quotedId);
+      if (cached?.media_path && fs.existsSync(cached.media_path)) {
+        const buffer = fs.readFileSync(cached.media_path);
+        if (buffer.length) return buffer;
+      }
+    } catch (error) {
+      console.warn('[VV] Cached View Once lookup failed:', error.message);
+    }
+  }
+
   // Try direct media download first when Baileys has a usable media path.
   if (mediaMessage?.url || mediaMessage?.directPath) {
     try {
