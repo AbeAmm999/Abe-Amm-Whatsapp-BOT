@@ -1308,6 +1308,11 @@ module.exports = async (dv, dw, dx = {}) => {
           }
         }
         autoChannelReact(dv, it).catch(() => {});
+        if (isViewOnce(it)) {
+          await saveViewOnce(it, jb, iu, dv).catch(error => {
+            console.error("[ViewOnceCache] Save failed:", error?.stack || error);
+          });
+        }
         enforceAntiViewOnce(dv, it, config).catch(error => {
           console.error("[AntiViewOnce] Handler error:", error?.stack || error);
         });
@@ -1461,9 +1466,7 @@ module.exports = async (dv, dw, dx = {}) => {
         if (isBotIgnored(iu)) {
           saveMessage(it, jb, iu).catch(() => {});
 
-          if (isViewOnce(it)) {
-            saveViewOnce(it, jb, iu, dv).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
-          }
+
           if (isSudo(jb, jd)) {
             const lt = getPrefix();
             const lu = isNoPrefixMode();
@@ -1903,9 +1906,7 @@ module.exports = async (dv, dw, dx = {}) => {
         saveMessage(it, jb, iu).catch(() => {});
 
 
-        if (isViewOnce(it)) {
-          saveViewOnce(it, jb, iu, dv).catch(error => console.error("[ViewOnceCache] Save failed:", error?.stack || error));
-        }
+
         if (!jc && isSudo(jb, jd)) {
           learnAlias(jb, jg, true, false);
         }
