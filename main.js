@@ -2015,12 +2015,10 @@ module.exports = async (dv, dw, dx = {}) => {
         if (!jx || !dw[jx]) {
           continue;
         }
-        // Sound-sticker commands must remain usable in groups even when the
-        // bot's general command mode is set to "private". Keep every other
-        // command subject to the configured mode.
-        const soundStickerCommand = jx === "sa" || jx === "set";
+        // All commands, including .sa, must obey the configured bot mode.
+        // In private mode only the owner and sudo users pass canUseCommands.
         if (!canUseCommands({
-            mode: soundStickerCommand ? "public" : (config.mode || defaults.mode),
+            mode: config.mode || defaults.mode,
             fromGroup: jd,
             sender: jb,
             fromMe: jc,
