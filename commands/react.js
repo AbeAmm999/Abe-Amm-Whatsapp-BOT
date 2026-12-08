@@ -259,8 +259,11 @@ async function setReactionMode(ctx) {
 
 async function setAutomaticCount(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can change ASR settings.')
-  const n = Number(ctx.args?.[0])
-  if (!Number.isInteger(n) || n < 1 || n > 10) return ctx.reply('Usage: .ASR 1-10')
+  const command = String(ctx.command || '').toLowerCase()
+  const match = command.match(/^asr([1-9]|10)$/)
+  if (!match) return ctx.reply('Usage: .ASR1 hingga .ASR10 (tanpa jarak).')
+  const n = Number(match[1])
+  if (!Number.isInteger(n) || n < 1 || n > 10) return ctx.reply('Usage: .ASR1 hingga .ASR10 (tanpa jarak).')
   const s = stickerReaction.settings(); s.perMessage = n
   stickerReaction.write(stickerReaction.FILE, s)
   return ctx.reply('Automatic Sticker Reaction set to ' + n + ' saved sticker(s) per incoming message.')
