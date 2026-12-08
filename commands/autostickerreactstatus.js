@@ -16,7 +16,7 @@ module.exports = async ctx => {
       'Usage: *.autostickerreactstatus on/off*\n' +
       'Current: ' + (enabled ? '✅ ON' : '❌ OFF') + '\n' +
       'Sticker source: your saved stickers from *.SSR*\n' +
-      '⚠️ Save at least one sticker with *.SSR* before enabling.'
+      'Save at least one sticker with *.SSR* before enabling. Native custom-sticker key mapping is experimental.'
     );
   }
 
@@ -24,8 +24,8 @@ module.exports = async ctx => {
   return ctx.reply(
     '🎭 *AUTO STICKER REACT STATUS*\n' +
     (config.autoStickerReactStatus
-      ? '✅ ON — Bot will try to attach one of your saved stickers to each new contact status.'
+      ? '✅ ON — Bot will send a native WhatsApp Story Sticker Reaction using a sticker saved with .SSR.'
       : '❌ OFF — Automatic story sticker reactions are disabled.') +
-    '\nSticker source: *.SSR* collection.'
+    '\nSticker source: *.SSR* collection. Native reaction mode.'
   );
 };
