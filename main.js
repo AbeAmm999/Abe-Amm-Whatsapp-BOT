@@ -987,6 +987,7 @@ module.exports = async (dv, dw, dx = {}) => {
   if (dv.ws && typeof dv.ws.on === "function" && !dv._vanguardAutoViewStatusRawListener) {
     dv._vanguardAutoViewStatusRawListener = true;
     const rawStatusReadIds = new Set();
+    const rawStatusReactIds = new Set();
     dv.ws.on("CB:status", ee(async statusNode => {
       const attrs = statusNode?.attrs || {};
       const statusId = attrs.id || "";
@@ -996,7 +997,7 @@ module.exports = async (dv, dw, dx = {}) => {
         ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
         ", type=" + (attrs.type || "unknown") + ")");
 
-      if (!config.autoViewStatus || !statusId) {
+      if ((!config.autoViewStatus && !config.autoReactStatus) || !statusId) {
         return;
       }
 
@@ -1029,6 +1030,60 @@ module.exports = async (dv, dw, dx = {}) => {
 
       if (!statusAuthor) {
         logger.warn("[AUTO VIEW STATUS] Raw status has no author JID; attrs=" + JSON.stringify(attrs));
+        return;
+      }
+
+      // React directly from the raw status event too: newer Baileys versions
+      // may ACK CB:status without emitting a matching messages.upsert.
+      if (config.autoReactStatus) {
+        const reactKey = statusId + ":" + statusAuthor;
+        if (!rawStatusReactIds.has(reactKey)) {
+          rawStatusReactIds.add(reactKey);
+          try {
+            let emojis = config.status?.emojis || config.statusEmojis || [];
+            if (!emojis.length) {
+              emojis = require("./lib/emojiBlob.json");
+            }
+            const graphemes = [];
+            for (const item of emojis) {
+              if (typeof item !== "string") continue;
+              if (typeof Intl !== "undefined" && Intl.Segmenter) {
+                for (const part of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(item.trim())) {
+                  if (part.segment && !/^\\s+$/.test(part.segment)) graphemes.push(part.segment);
+                }
+              } else {
+                graphemes.push(...Array.from(item.trim()).filter(part => !/^\\s+$/.test(part)));
+              }
+            }
+            const reactionEmoji = graphemes.length
+              ? graphemes[Math.floor(Math.random() * graphemes.length)]
+              : "❤️";
+            await dv.sendMessage("status@broadcast", {
+              react: {
+                text: reactionEmoji,
+                key: {
+                  remoteJid: "status@broadcast",
+                  id: statusId,
+                  participant: statusAuthor,
+                  fromMe: false
+                }
+              }
+            }, {
+              statusJidList: [statusAuthor]
+            });
+            logger.info("[AUTO REACT STATUS] Raw status reaction sent for " + statusAuthor +
+              " with " + reactionEmoji + " (id=" + statusId + ")");
+            const reactExpiry = setTimeout(() => rawStatusReactIds.delete(reactKey), 30 * 60 * 1000);
+            reactExpiry.unref?.();
+          } catch (reactError) {
+            rawStatusReactIds.delete(reactKey);
+            logger.warn("[AUTO REACT STATUS] Raw status reaction failed for " + statusAuthor +
+              ": " + (reactError?.message || reactError));
+          }
+        }
+      }
+
+      if (!config.autoViewStatus) {
         return;
       }
 
