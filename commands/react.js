@@ -44,7 +44,6 @@ function showSettings(ctx) {
         : 'Off'
   const savedCount = stickerReaction.getStickers().length
   const automaticCount = Math.max(1, Math.min(10, Number(s.perMessage) || 1))
-  const allModeCount = Math.max(1, Math.min(10, Number(s.allCount) || 1))
 
   const selectedGroups = Object.entries(s.groupModes || {})
     .filter(([, enabled]) => enabled === true)
@@ -76,9 +75,6 @@ Sticker Saved :
 
 Automatic sticker count (ASR) :
 ( ${automaticCount} )
-
-ALL mode sticker count (SRM) :
-( ${allModeCount} )
 
 Selected groups :
 ( ${selectedGroups.join(', ')} )
@@ -212,17 +208,9 @@ async function setReactionMode(ctx) {
   if (option === 'reset') {
     if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can reset Sticker Reaction settings.')
     stickerReaction.resetAll()
-    return ctx.reply('Sticker Reaction has been reset to defaults. All saved stickers and .SRC keywords were deleted; all modes are OFF and ASR/ALL count are set to 1.')
+    return ctx.reply('Sticker Reaction has been reset to defaults. All saved stickers and .SRC keywords were deleted; all modes are OFF and ASR count is set to 1.')
   }
-  if (!option) return ctx.reply('Usage: .SRM RESET | 1-10 | ALL [ON/OFF] | PRIVATE [ON/OFF] | GROUP [GROUP_ID] [ON/OFF] | GROUPS [ON/OFF] | CHAT PHONE [ON/OFF] | OFF')
-  if (/^\d+$/.test(option)) {
-    const n = Number(option)
-    if (n < 1 || n > 10) return ctx.reply('Choose a number from 1 to 10.')
-    if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can set ALL mode count.')
-    const s = stickerReaction.settings(); s.allCount = n
-    stickerReaction.write(stickerReaction.FILE, s)
-    return ctx.reply('ALL mode reaction count set to ' + n + '.')
-  }
+  if (!option) return ctx.reply('Usage: .SRM RESET | ALL [ON/OFF] | PRIVATE [ON/OFF] | GROUP [GROUP_ID] [ON/OFF] | GROUPS [ON/OFF] | CHAT PHONE [ON/OFF] | OFF')
   if (['all','private','groups'].includes(option)) {
     if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can change ' + option.toUpperCase() + ' mode.')
     const current = !!stickerReaction.settings().enabled?.[option]
