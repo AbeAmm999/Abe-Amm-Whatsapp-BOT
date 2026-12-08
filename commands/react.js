@@ -34,7 +34,7 @@ async function manualStickerReaction(ctx) {
     '.SRCOFF — Turn SRC mode OFF without deleting keywords',
     '.SRCDEL keyword — Delete selected saved keyword(s)',
     '.SECDELALL — Delete all keywords'
-  ].join('\\n'))
+  ].join('\n'))
   if (raw === 'settings') return showSettings(ctx)
   const count = raw === '' ? 1 : Number(raw)
   if (!Number.isInteger(count) || count < 1 || count > 10) return ctx.reply('Usage: .SR [1-10] | .SR Manual | .SR Settings')
