@@ -34,56 +34,61 @@ async function manualStickerReaction(ctx) {
 function showSettings(ctx) {
   const s = stickerReaction.settings()
   const currentJid = String(ctx.jid || '').replace(/:[0-9]+@/, '@')
-  const currentMode = ctx.fromGroup || currentJid.endsWith('@g.us') ? 'Group' : 'Private'
+  const isGroup = !!ctx.fromGroup || currentJid.endsWith('@g.us')
+  const chatModes = isGroup ? (s.groupModes || {}) : (s.chatModes || {})
+  const explicitMode = chatModes[currentJid]
+  const globalMode = isGroup
+    ? !!(s.enabled?.groups || s.enabled?.all)
+    : !!(s.enabled?.private || s.enabled?.all)
+  const currentEnabled = explicitMode === true || globalMode
   const srmMode = s.enabled?.all
-    ? 'All'
+    ? 'ALL'
     : s.enabled?.groups
-      ? 'Group'
+      ? 'GROUPS'
       : s.enabled?.private
-        ? 'Private'
-        : 'Off'
+        ? 'PRIVATE'
+        : 'OFF'
   const savedCount = stickerReaction.getStickers().length
   const automaticCount = Math.max(1, Math.min(10, Number(s.perMessage) || 1))
-
   const selectedGroups = Object.entries(s.groupModes || {})
     .filter(([, enabled]) => enabled === true)
-    .map(([jid]) => `group ${jid}`)
+    .map(([jid]) => jid)
   const selectedChats = Object.entries(s.chatModes || {})
     .filter(([, enabled]) => enabled === true)
-    .map(([jid]) => `chat ${String(jid).replace(/@s\.whatsapp\.net$/, '')}`)
+    .map(([jid]) => String(jid).replace(/@s\\.whatsapp\\.net$/, ''))
   const keywords = Array.isArray(s.keywords)
     ? s.keywords.map(value => String(value).trim()).filter(Boolean)
     : []
+  const empty = 'EMPTY'
+  const savedLabel = savedCount ? `${savedCount} Sticker${savedCount === 1 ? '' : 's'}` : empty
+  const keywordLabel = keywords.length ? keywords.join(', ') : empty
 
   const message = `🎭 STICKER REACTION SETTINGS
 
-ALL: ${s.enabled?.all ? 'ON' : 'OFF'}
-
-PRIVATE: ${s.enabled?.private ? 'ON' : 'OFF'}
-
-GROUPS: ${s.enabled?.groups ? 'ON' : 'OFF'}
+ALL : ${s.enabled?.all ? 'ON' : 'OFF'}
+PRIVATE : ${s.enabled?.private ? 'ON' : 'OFF'}
+GROUPS : ${s.enabled?.groups ? 'ON' : 'OFF'}
 
 SRM Mode :
 ( ${srmMode} )
-Shows the active global mode: All, Group, Private or Off.
 
 Current Chat :
-( ${currentMode} )
+( ${currentEnabled ? 'ON' : 'OFF'} )
 
 Sticker Saved :
-( ${savedCount} total saved stickers )
+( ${savedLabel} )
 
-Automatic sticker count (ASR) :
-( ${automaticCount} )
+Automatic Random Sticker React (ASR) :
+( ${automaticCount} Sticker React )
 
 Selected groups :
-( ${selectedGroups.join(', ')} )
+( ${selectedGroups.length ? selectedGroups.join(', ') : empty} )
 
 Selected private chats :
-( ${selectedChats.join(', ')} )
+( ${selectedChats.length ? selectedChats.join(', ') : empty} )
 
 Keywords :
-( ${keywords.join(', ')} )`
+( ${keywordLabel} )`
 
   return ctx.reply(message)
 }
