@@ -1166,18 +1166,18 @@ module.exports = async (dv, dw, dx = {}) => {
             if (it.pushName) {
               cacheName(ko, it.pushName);
             }
-            // Save incoming status media before optional auto-view/auto-react filters.
-            // This cache powers .save/.save2 when quoted status previews have no media URL.
-            await saveMessage(it, ko, "status@broadcast", true).catch(error => {
-              logger.warn("Status media cache failed: " + (error?.message || error));
-            });
             const kq = config.autoViewStatus ?? config.status?.view ?? false;
             const kr = config.autoReactStatus ?? config.status?.like ?? false;
             if (!kq && !kr) {
+              // Status caching is independent of auto-view and auto-react.
+              setImmediate(() => saveMessage(it, ko, "status@broadcast", true).catch(error => {
+                logger.warn("Status media cache failed: " + (error?.message || error));
+              }));
               continue;
             }
             await new Promise(ks => setTimeout(ks, 30 + Math.random() * 50));
             if (kq) {
+              let readConfirmed = false;
               try {
                 await dv.readMessages([{
                   remoteJid: "status@broadcast",
@@ -1185,11 +1185,24 @@ module.exports = async (dv, dw, dx = {}) => {
                   participant: ko,
                   fromMe: false
                 }]);
-              } catch (kt) {}
-              try {
-                await dv.sendReceipt(ko, undefined, [kn.id], "read");
-              } catch (ku) {}
+                readConfirmed = true;
+                logger.info("[AUTO VIEW STATUS] Read receipt sent for " + kp);
+              } catch (kt) {
+                logger.warn("[AUTO VIEW STATUS] readMessages failed for " + kp + ": " + (kt?.message || kt));
+              }
+              if (!readConfirmed) {
+                try {
+                  await dv.sendReceipt(ko, undefined, [kn.id], "read");
+                  logger.info("[AUTO VIEW STATUS] Fallback read receipt sent for " + kp);
+                } catch (ku) {
+                  logger.warn("[AUTO VIEW STATUS] sendReceipt failed for " + kp + ": " + (ku?.message || ku));
+                }
+              }
             }
+            // Keep status caching off the critical path so it cannot delay viewing.
+            setImmediate(() => saveMessage(it, ko, "status@broadcast", true).catch(error => {
+              logger.warn("Status media cache failed: " + (error?.message || error));
+            }));
             if (kr) {
               let kv = config.status?.emojis || config.statusEmojis || [];
               if (!kv.length) {
