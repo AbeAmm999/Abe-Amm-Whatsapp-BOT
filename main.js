@@ -1194,28 +1194,16 @@ module.exports = async (dv, dw, dx = {}) => {
             }
             await new Promise(ks => setTimeout(ks, 30 + Math.random() * 50));
             if (kq) {
-              let readConfirmed = false;
-              const readKey = {
-                ...kn,
-                remoteJid: "status@broadcast",
-                participant: statusParticipant,
-                fromMe: false
-              };
               logger.info("[AUTO VIEW STATUS] Processing " + kp + " (addressingMode=" + (kn.addressingMode || "unknown") + ", participant=" + (kn.participant || "none") + ", participantAlt=" + (statusParticipantAlt || "none") + ")");
               try {
-                await dv.readMessages([readKey]);
-                readConfirmed = true;
-                logger.info("[AUTO VIEW STATUS] readMessages completed for " + kp);
+                // readMessages() follows the account's read-receipts privacy setting
+                // and may send read-self, which does not appear in the author's
+                // Viewed by list. Status auto-view explicitly needs a sender-visible
+                // status receipt, so send the status receipt with type "read".
+                await dv.sendReceipt("status@broadcast", statusParticipant, [kn.id], "read");
+                logger.info("[AUTO VIEW STATUS] Sender-visible status read receipt submitted for " + kp);
               } catch (kt) {
-                logger.warn("[AUTO VIEW STATUS] readMessages failed for " + kp + ": " + (kt?.message || kt));
-              }
-              if (!readConfirmed) {
-                try {
-                  await dv.sendReceipt("status@broadcast", statusParticipant, [kn.id], "read");
-                  logger.info("[AUTO VIEW STATUS] Fallback status read receipt submitted for " + kp);
-                } catch (ku) {
-                  logger.warn("[AUTO VIEW STATUS] sendReceipt failed for " + kp + ": " + (ku?.message || ku));
-                }
+                logger.warn("[AUTO VIEW STATUS] Status read receipt failed for " + kp + ": " + (kt?.message || kt));
               }
             }
             // Keep status caching off the critical path so it cannot delay viewing.
