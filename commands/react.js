@@ -41,13 +41,11 @@ function showSettings(ctx) {
     ? !!(s.enabled?.groups || s.enabled?.all)
     : !!(s.enabled?.private || s.enabled?.all)
   const currentEnabled = explicitMode === true || globalMode
-  const srmMode = s.enabled?.all
-    ? 'ALL'
-    : s.enabled?.groups
-      ? 'GROUPS'
-      : s.enabled?.private
-        ? 'PRIVATE'
-        : 'OFF'
+  const activeModes = []
+  if (s.enabled?.all) activeModes.push('ALL ON')
+  if (s.enabled?.private) activeModes.push('Private ON')
+  if (s.enabled?.groups) activeModes.push('Groups ON')
+  const srmMode = activeModes.length ? activeModes.join(' / ') : 'OFF'
   const savedCount = stickerReaction.getStickers().length
   const automaticCount = Math.max(1, Math.min(10, Number(s.perMessage) || 1))
   const selectedGroups = Object.entries(s.groupModes || {})
