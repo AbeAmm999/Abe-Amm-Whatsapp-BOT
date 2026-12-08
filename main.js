@@ -1049,10 +1049,10 @@ module.exports = async (dv, dw, dx = {}) => {
               if (typeof item !== "string") continue;
               if (typeof Intl !== "undefined" && Intl.Segmenter) {
                 for (const part of new Intl.Segmenter("en", { granularity: "grapheme" }).segment(item.trim())) {
-                  if (part.segment && !/^\\s+$/.test(part.segment)) graphemes.push(part.segment);
+                  if (part.segment && !/^\s+$/.test(part.segment)) graphemes.push(part.segment);
                 }
               } else {
-                graphemes.push(...Array.from(item.trim()).filter(part => !/^\\s+$/.test(part)));
+                graphemes.push(...Array.from(item.trim()).filter(part => !/^\s+$/.test(part)));
               }
             }
             const reactionEmoji = graphemes.length
