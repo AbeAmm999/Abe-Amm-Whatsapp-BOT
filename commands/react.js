@@ -11,7 +11,30 @@ async function runLegacyReact(ctx) {
 
 async function manualStickerReaction(ctx) {
   const raw = String(ctx.args?.[0] || '').toLowerCase()
-  if (raw === 'manual') return ctx.reply('🎭 MANUAL STICKER REACTION\nUse .SR to attach a saved sticker reaction to this message. Reply to a message and use .SR to react to it. Use .SR 1-10 for multiple reactions.')
+  if (raw === 'manual') return ctx.reply([
+    '🎭 STICKER REACTION MENU',
+    '',
+    '.SR / .SR1–.SR10 — Manual Sticker React (reply to a message; sends 1–10 saved stickers)',
+    '.USR — Undo Sticker React',
+    '.SSR — Save Sticker For Reaction',
+    '.LSR — List Saved Sticker',
+    '.RSR 1–10 / ALL — Remove Saved Sticker',
+    '',
+    '.SRM SETTINGS — Show All Settings',
+    '.SRM ALL ON/OFF — All chats',
+    '.SRM PRIVATE ON/OFF — Private chats',
+    '.SRM GROUPS ON/OFF — All groups',
+    '.SRM GROUP GROUP_ID ON/OFF — Selected group',
+    '.SRM CHAT PHONE ON/OFF — Selected private chat',
+    '.SRM RESET — Reset all Sticker Reaction settings',
+    '',
+    '.ASR1–.ASR10 — Auto Sticker React (1–10 stickers)',
+    '.SRC keyword — Add custom keyword(s)',
+    '.SRCON — Turn SRC mode ON',
+    '.SRCOFF — Turn SRC mode OFF without deleting keywords',
+    '.SRCDEL keyword — Delete selected saved keyword(s)',
+    '.SECDELALL — Delete all keywords'
+  ].join('\\n'))
   if (raw === 'settings') return showSettings(ctx)
   const count = raw === '' ? 1 : Number(raw)
   if (!Number.isInteger(count) || count < 1 || count > 10) return ctx.reply('Usage: .SR [1-10] | .SR Manual | .SR Settings')
