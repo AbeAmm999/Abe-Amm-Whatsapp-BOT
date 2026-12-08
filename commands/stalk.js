@@ -4,6 +4,10 @@ const NO_DP = path.join(__dirname, "..", "assets", "nodp.jpeg");
 let groupCache = null;
 let groupCacheTime = 0;
 const CACHE_TTL = 15000;
+const withTimeout = (promise, ms) => Promise.race([
+  Promise.resolve(promise),
+  new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))
+]);
 const getGroups = async a => {
   const b = Date.now();
   if (groupCache && b - groupCacheTime < CACHE_TTL) {
@@ -69,9 +73,12 @@ module.exports = async k => {
     }
   } catch (ae) {}
   await o("┃ 📱 *Number:* +" + s + "_\n");
-  const [t, u, v] = await Promise.allSettled([l.profilePictureUrl(r, "image").catch(() => null), l.fetchStatus(r)
-    .catch(() => null), Promise.race([getGroups(l), new Promise((af, ag) => setTimeout(() => ag(new Error(
-      "timeout")), 15000))]).catch(() => null)
+  // Bound each WhatsApp lookup so one stalled request cannot block the
+  // final .stalk report indefinitely.
+  const [t, u, v] = await Promise.allSettled([
+    withTimeout(l.profilePictureUrl(r, "image"), 8000).catch(() => null),
+    withTimeout(l.fetchStatus(r), 8000).catch(() => null),
+    withTimeout(getGroups(l), 12000).catch(() => null)
   ]);
   const w = t.status === "fulfilled" ? t.value : null;
   const x = u.status === "fulfilled" ? u.value : null;
