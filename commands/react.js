@@ -367,8 +367,8 @@ async function deleteAllSrcKeywords(ctx) {
 
 async function commandRouter(ctx) {
   const command = String(ctx.command || 'react').toLowerCase()
-  if (['sr2', 'sr5', 'sr10'].includes(command)) return manualStickerReaction({ ...ctx, args: [command.slice(2)] })
-  if (['asr1', 'asr5', 'asr10'].includes(command)) return setAutomaticCount({ ...ctx, args: [command.slice(3)] })
+  if (/^sr(?:[1-9]|10)$/.test(command)) return manualStickerReaction({ ...ctx, args: [command.slice(2)] })
+  if (/^asr(?:[1-9]|10)$/.test(command)) return setAutomaticCount({ ...ctx, args: [command.slice(3)] })
   switch (command) {
     case 'sr': return manualStickerReaction(ctx)
     case 'usr': return removeStickerReaction(ctx)
