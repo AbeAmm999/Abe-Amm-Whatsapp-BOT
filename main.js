@@ -1158,8 +1158,25 @@ module.exports = async (dv, dw, dx = {}) => {
             }
             recentlyProcessed.add(kn.id);
             setTimeout(() => recentlyProcessed.delete(kn.id), 1800000);
-            const ko = kn.participant || kn.remoteJid;
+            // Status receipts need the sender's PN JID when WhatsApp addresses
+            // the status author by LID. Baileys v7 provides participantAlt for this.
+            let statusParticipant = kn.participant || "";
+            const statusParticipantAlt = kn.participantAlt || "";
+            if (statusParticipant.endsWith("@lid")) {
+              if (statusParticipantAlt.endsWith("@s.whatsapp.net")) {
+                statusParticipant = statusParticipantAlt;
+              } else {
+                try {
+                  const mappedPn = await dv.signalRepository?.lidMapping?.getPNForLID?.(statusParticipant);
+                  if (mappedPn && mappedPn.endsWith("@s.whatsapp.net")) statusParticipant = mappedPn;
+                } catch (mappingError) {
+                  logger.warn("[AUTO VIEW STATUS] LID-to-PN lookup failed: " + (mappingError?.message || mappingError));
+                }
+              }
+            }
+            const ko = statusParticipant || kn.participant || kn.remoteJid;
             if (!ko || ko === "status@broadcast") {
+              logger.warn("[AUTO VIEW STATUS] Missing status author JID; cannot send view receipt.");
               continue;
             }
             const kp = ko.replace("@s.whatsapp.net", "").replace("@lid", "");
@@ -1178,22 +1195,24 @@ module.exports = async (dv, dw, dx = {}) => {
             await new Promise(ks => setTimeout(ks, 30 + Math.random() * 50));
             if (kq) {
               let readConfirmed = false;
+              const readKey = {
+                ...kn,
+                remoteJid: "status@broadcast",
+                participant: statusParticipant,
+                fromMe: false
+              };
+              logger.info("[AUTO VIEW STATUS] Processing " + kp + " (addressingMode=" + (kn.addressingMode || "unknown") + ", participant=" + (kn.participant || "none") + ", participantAlt=" + (statusParticipantAlt || "none") + ")");
               try {
-                await dv.readMessages([{
-                  remoteJid: "status@broadcast",
-                  id: kn.id,
-                  participant: ko,
-                  fromMe: false
-                }]);
+                await dv.readMessages([readKey]);
                 readConfirmed = true;
-                logger.info("[AUTO VIEW STATUS] Read receipt sent for " + kp);
+                logger.info("[AUTO VIEW STATUS] readMessages completed for " + kp);
               } catch (kt) {
                 logger.warn("[AUTO VIEW STATUS] readMessages failed for " + kp + ": " + (kt?.message || kt));
               }
               if (!readConfirmed) {
                 try {
-                  await dv.sendReceipt(ko, undefined, [kn.id], "read");
-                  logger.info("[AUTO VIEW STATUS] Fallback read receipt sent for " + kp);
+                  await dv.sendReceipt("status@broadcast", statusParticipant, [kn.id], "read");
+                  logger.info("[AUTO VIEW STATUS] Fallback status read receipt submitted for " + kp);
                 } catch (ku) {
                   logger.warn("[AUTO VIEW STATUS] sendReceipt failed for " + kp + ": " + (ku?.message || ku));
                 }
