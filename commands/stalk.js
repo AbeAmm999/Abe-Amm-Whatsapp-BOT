@@ -61,7 +61,13 @@ module.exports = async k => {
     args: p,
     quoted: q
   } = k;
-  const r = resolveTarget(p, q, m);
+  // In a one-to-one chat, WhatsApp may omit participant from quoted
+  // contextInfo. The chat JID is the other person in that direct chat.
+  const directChatTarget = !k.fromGroup && q &&
+    typeof n === "string" && n.endsWith("@s.whatsapp.net")
+      ? n.replace(/:[0-9]+@/, "@")
+      : null;
+  const r = resolveTarget(p, q, m) || directChatTarget;
   if (!r) {
     return o("┃ 📱 *Number:* +");
   }
