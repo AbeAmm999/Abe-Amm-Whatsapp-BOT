@@ -21,36 +21,51 @@ module.exports = async a => {
   let l = null;
   if (f?.[0]) {
     k = f[0];
-    l = jidToNum(k);
-  } else if (g?.sender) {
-    k = g.sender;
-    l = jidToNum(k);
+  } else if (g?.sender || g?.participant || g?.senderAlt || g?.participantAlt) {
+    k = g.sender || g.participant || g.senderAlt || g.participantAlt;
   } else if (h?.length) {
     const n = h.join(" ").trim().replace(/\s+/g, "");
-    l = n.replace(/[^0-9]/g, "");
-    if (!l) {
-      return b(
-        "❌ Mention, reply to, or provide a valid number!\n_Examples:_\n• _.getpp @user_\n• _.getpp 254712345678_");
+    const digits = n.replace(/[^0-9]/g, "");
+    if (!digits) {
+      return b("❌ Mention, reply to, or provide a valid number!\n_Examples:_\n• _.getpp @user_\n• _.getpp 254712345678_");
     }
-    k = numToJid(l);
+    k = numToJid(digits);
   }
   if (!k) {
     return b("❌ Mention, reply to, or provide a number!\n_Examples:_\n• _.getpp @user_\n• _.getpp 254712345678_");
   }
-  const m = new Promise((o, p) => {
-    setTimeout(() => p(new Error("TIMEOUT")), 5000);
-  });
+
+  // Baileys may expose a participant as an @lid JID. Resolve it to the
+  // corresponding phone-number JID before requesting the profile picture.
+  if (String(k).endsWith("@lid")) {
+    try {
+      const mapped = await c.signalRepository?.lidMapping?.getPNForLID?.(k);
+      if (mapped) k = mapped;
+    } catch (error) {
+      console.warn("[getpp] LID mapping lookup failed:", error.message);
+    }
+  }
+  l = jidToNum(k);
+  if (!String(k).endsWith("@s.whatsapp.net") && !String(k).includes("@")) {
+    k = numToJid(l);
+  }
+
+  let timeout;
+  const withTimeout = (promise, ms = 10000) => Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timeout = setTimeout(() => reject(new Error("TIMEOUT")), ms);
+    })
+  ]);
   try {
-    const q = await Promise.race([c.profilePictureUrl(k, "image"), m]);
-    await Promise.race([c.sendMessage(d, {
-      image: {
-        url: q
-      },
+    const q = await withTimeout(c.profilePictureUrl(k, "image"));
+    clearTimeout(timeout);
+    await withTimeout(c.sendMessage(d, {
+      image: { url: q },
       caption: "🖼️ *Profile Photo Of @" + l + "*\n> *_Vanguard Is On Fire 🔥_*",
       mentions: [k]
-    }, {
-      quoted: e
-    }), m]);
+    }, { quoted: e }));
+    clearTimeout(timeout);
   } catch (r) {
     if (r.message === "TIMEOUT") {
       return b("❌Failed : To String Barrier");
