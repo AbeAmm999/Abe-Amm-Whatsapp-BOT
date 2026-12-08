@@ -73,11 +73,14 @@ module.exports = async k => {
   }
   const s = r.replace("@s.whatsapp.net", "").replace(/:[0-9]+@/, "").trim();
   try {
-    const ad = await l.onWhatsApp(r);
+    const ad = await withTimeout(l.onWhatsApp(r), 5000);
     if (!ad?.[0]?.exists) {
       return o("┃ 📱 *Number:* +" + s + "* is not on WhatsApp!\n");
     }
-  } catch (ae) {}
+  } catch (ae) {
+    // If WhatsApp's number lookup is slow or unavailable, continue with
+    // profile/status/group checks instead of leaving the command at Number.
+  }
   await o("┃ 📱 *Number:* +" + s + "_\n");
   // Bound each WhatsApp lookup so one stalled request cannot block the
   // final .stalk report indefinitely.
