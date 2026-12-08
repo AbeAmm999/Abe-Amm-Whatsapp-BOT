@@ -359,8 +359,34 @@ async function turnSrcOff(ctx) {
   return ctx.reply('✅ SRC mode is OFF. All keywords are kept and can be reactivated by using .SRC with keywords.')
 }
 
+async function deleteSrcKeywords(ctx) {
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
+  const requested = parseSrcKeywords((ctx.args || []).join(' '))
+  if (!requested.length) return ctx.reply('Usage: .SRCDEL keyword')
+  const s = stickerReaction.settings()
+  const current = Array.isArray(s.keywords) ? s.keywords : []
+  const removeSet = new Set(requested.map(value => value.toLocaleLowerCase()))
+  const removed = current.filter(value => removeSet.has(String(value).trim().toLocaleLowerCase()))
+  if (!removed.length) return ctx.reply('No matching .SRC keyword found.')
+  s.keywords = current.filter(value => !removeSet.has(String(value).trim().toLocaleLowerCase()))
+  stickerReaction.write(stickerReaction.FILE, s)
+  return ctx.reply('Deleted .SRC keyword(s): ' + removed.join(' | '))
+}
+
+async function deleteAllSrcKeywords(ctx) {
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
+  const s = stickerReaction.settings()
+  const removedCount = Array.isArray(s.keywords) ? s.keywords.length : 0
+  s.keywords = []
+  s.srcEnabled = false
+  stickerReaction.write(stickerReaction.FILE, s)
+  return ctx.reply('All .SRC keywords deleted (' + removedCount + '). SRC mode is OFF. Saved stickers and other settings were kept.')
+}
+
 async function commandRouter(ctx) {
   const command = String(ctx.command || 'react').toLowerCase()
+  if (['sr2', 'sr5', 'sr10'].includes(command)) return manualStickerReaction({ ...ctx, args: [command.slice(2)] })
+  if (['asr1', 'asr5', 'asr10'].includes(command)) return setAutomaticCount({ ...ctx, args: [command.slice(3)] })
   switch (command) {
     case 'sr': return manualStickerReaction(ctx)
     case 'usr': return removeStickerReaction(ctx)
@@ -371,6 +397,8 @@ async function commandRouter(ctx) {
     case 'asr': return setAutomaticCount(ctx)
     case 'srr': return setRandomReactionCount(ctx)
     case 'src': return addKeyword(ctx)
+    case 'srcdel': return deleteSrcKeywords(ctx)
+    case 'secdelall': return deleteAllSrcKeywords(ctx)
     case 'srcon': return turnSrcOn(ctx)
     case 'srcoff': return turnSrcOff(ctx)
     case 'react':
