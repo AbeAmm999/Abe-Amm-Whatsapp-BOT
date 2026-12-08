@@ -133,7 +133,7 @@
       "srcoff — Turn SRC OFF without deleting keywords",
       "src del keyword — Delete selected SRC keyword(s)",
       "src delall — Delete all SRC keywords and turn SRC OFF",
-      "sr reset — View manual reaction guide"
+      "srm reset — Reset Sticker Reaction settings; deletes saved stickers and SRC keywords"
     ]
   },
   {
