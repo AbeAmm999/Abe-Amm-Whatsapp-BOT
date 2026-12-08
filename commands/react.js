@@ -87,7 +87,7 @@ Selected private chats :
 ( ${selectedChats.join(', ')} )
 
 Keywords :
-( ${keywords.join(', ')} )
+( ${keywords.join(', ')} )`
 
   return ctx.reply(message)
 }
