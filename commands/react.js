@@ -309,6 +309,7 @@ async function addKeyword(ctx) {
     const s = stickerReaction.settings()
     const removedCount = Array.isArray(s.keywords) ? s.keywords.length : 0
     s.keywords = []
+    s.srcEnabled = false
     stickerReaction.write(stickerReaction.FILE, s)
     return ctx.reply('✅ All .SRC keywords deleted (' + removedCount + '). Saved stickers and other Sticker Reaction settings were kept.')
   }
@@ -328,15 +329,24 @@ async function addKeyword(ctx) {
   const additions = parseSrcKeywords(raw)
   const s = stickerReaction.settings()
   s.keywords = Array.isArray(s.keywords) ? s.keywords : []
+  s.srcEnabled = true
   const existing = new Set(s.keywords.map(v => String(v).trim().toLowerCase()).filter(Boolean))
   const added = []
   for (const keyword of additions) {
     const key = keyword.toLowerCase()
     if (!existing.has(key)) { s.keywords.push(keyword); existing.add(key); added.push(keyword) }
   }
-  if (!added.length) return ctx.reply('Those keyword(s) already exist.')
   stickerReaction.write(stickerReaction.FILE, s)
-  return ctx.reply('✅ Added keywords: ' + added.join(' | '))
+  if (!added.length) return ctx.reply('SRC mode is ON. Those keyword(s) already exist.')
+  return ctx.reply('✅ SRC mode is ON. Added keywords: ' + added.join(' | '))
+}
+
+async function turnSrcOff(ctx) {
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
+  const s = stickerReaction.settings()
+  s.srcEnabled = false
+  stickerReaction.write(stickerReaction.FILE, s)
+  return ctx.reply('✅ SRC mode is OFF. All keywords are kept and can be reactivated by using .SRC with keywords.')
 }
 
 async function commandRouter(ctx) {
@@ -351,6 +361,7 @@ async function commandRouter(ctx) {
     case 'asr': return setAutomaticCount(ctx)
     case 'srr': return setRandomReactionCount(ctx)
     case 'src': return addKeyword(ctx)
+    case 'srcoff': return turnSrcOff(ctx)
     case 'react':
     default: return runLegacyReact(ctx)
   }
