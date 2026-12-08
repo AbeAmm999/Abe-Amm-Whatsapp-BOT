@@ -981,6 +981,79 @@ module.exports = async (dv, dw, dx = {}) => {
       });
     }
   };
+  // WhatsApp may deliver contact statuses as raw top-level <status> stanzas.
+  // Baileys ACKs CB:status internally, but does not turn it into messages.upsert.
+  // Subscribe to that raw event and send an explicit sender-visible read receipt.
+  if (dv.ws && typeof dv.ws.on === "function" && !dv._vanguardAutoViewStatusRawListener) {
+    dv._vanguardAutoViewStatusRawListener = true;
+    const rawStatusReadIds = new Set();
+    dv.ws.on("CB:status", ee(async statusNode => {
+      const attrs = statusNode?.attrs || {};
+      const statusId = attrs.id || "";
+      const statusFrom = attrs.from || "";
+      const rawParticipant = attrs.participant || "";
+      logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
+        ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
+        ", type=" + (attrs.type || "unknown") + ")");
+
+      if (!config.autoViewStatus || !statusId) {
+        return;
+      }
+
+      // Contact statuses use from="status@broadcast" with the author's JID
+      // in participant. Also tolerate a direct author JID in from.
+      const fromIsAuthor = statusFrom.endsWith("@s.whatsapp.net") || statusFrom.endsWith("@lid");
+      const isContactStatus = statusFrom === "status@broadcast" || fromIsAuthor || (!statusFrom && rawParticipant);
+      if (!isContactStatus) {
+        logger.debug("[AUTO VIEW STATUS] Skipping non-contact status stanza.");
+        return;
+      }
+
+      let statusAuthor = rawParticipant || (fromIsAuthor ? statusFrom : "");
+      const participantAlt = attrs.participantAlt || "";
+      if (statusAuthor.endsWith("@lid")) {
+        if (participantAlt.endsWith("@s.whatsapp.net")) {
+          statusAuthor = participantAlt;
+        } else {
+          try {
+            const mappedPn = await dv.signalRepository?.lidMapping?.getPNForLID?.(statusAuthor);
+            if (mappedPn && mappedPn.endsWith("@s.whatsapp.net")) {
+              statusAuthor = mappedPn;
+            }
+          } catch (mappingError) {
+            logger.warn("[AUTO VIEW STATUS] Raw status LID lookup failed: " +
+              (mappingError?.message || mappingError));
+          }
+        }
+      }
+
+      if (!statusAuthor) {
+        logger.warn("[AUTO VIEW STATUS] Raw status has no author JID; attrs=" + JSON.stringify(attrs));
+        return;
+      }
+
+      const dedupeKey = statusId + ":" + statusAuthor;
+      if (rawStatusReadIds.has(dedupeKey)) {
+        return;
+      }
+      rawStatusReadIds.add(dedupeKey);
+      try {
+        // This is separate from Baileys' stanza ACK: type=read records the view.
+        await dv.sendReceipt("status@broadcast", statusAuthor, [statusId], "read");
+        logger.info("[AUTO VIEW STATUS] Raw status read receipt sent for " + statusAuthor +
+          " (id=" + statusId + ")");
+        const expiry = setTimeout(() => rawStatusReadIds.delete(dedupeKey), 30 * 60 * 1000);
+        expiry.unref?.();
+      } catch (receiptError) {
+        rawStatusReadIds.delete(dedupeKey);
+        logger.warn("[AUTO VIEW STATUS] Raw status read receipt failed for " + statusAuthor +
+          ": " + (receiptError?.message || receiptError));
+      }
+    }));
+    logger.info("[AUTO VIEW STATUS] Raw CB:status listener attached.");
+  } else if (!dv.ws || typeof dv.ws.on !== "function") {
+    logger.warn("[AUTO VIEW STATUS] Raw WebSocket event interface is unavailable.");
+  }
   dv.ev.on("messages.upsert", ee(ip => {
     const runUpsert = async () => {
     const iq = ip.messages || [];
