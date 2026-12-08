@@ -110,7 +110,7 @@
   {
     "name": "🎭 STICKER REACTION MENU",
     "commands": [
-      ".SR / .SR2 / .SR5 / .SR10 — Manual Sticker React (1–10)",
+      ".SR / .SR1–.SR10 — Manual Sticker React (1–10)",
       ".USR — Undo Sticker React",
       ".SSR — Save Sticker For Reaction",
       ".LSR — List Saved Sticker",
