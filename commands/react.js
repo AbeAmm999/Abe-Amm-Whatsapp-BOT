@@ -305,6 +305,13 @@ async function addKeyword(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
   const raw = (ctx.args || []).join(' ').trim()
   const action = String(ctx.args?.[0] || '').toLowerCase()
+  if (action === 'delall' || action === 'clearall') {
+    const s = stickerReaction.settings()
+    const removedCount = Array.isArray(s.keywords) ? s.keywords.length : 0
+    s.keywords = []
+    stickerReaction.write(stickerReaction.FILE, s)
+    return ctx.reply('✅ All .SRC keywords deleted (' + removedCount + '). Saved stickers and other Sticker Reaction settings were kept.')
+  }
   if (action === 'del' || action === 'delete' || action === 'remove') {
     const requested = parseSrcKeywords((ctx.args || []).slice(1).join(' '))
     if (!requested.length) return ctx.reply('Usage: .SRC DEL keyword')
