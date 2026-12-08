@@ -177,6 +177,7 @@ module.exports = async function stickerAudio(ctx) {
         ? (path.extname(audioInfo.media.fileName || '').slice(1) || 'bin')
         : audioInfo.downloadType === 'audio' ? 'ogg' : audioInfo.downloadType === 'video' ? 'mp4' : 'bin';
       sourceSeconds = Number(audioInfo.media.seconds || audioInfo.media.duration || MAX_SECONDS);
+      if (plan.visual.type === 'video') sourceSeconds = Math.min(10, Math.max(1, sourceSeconds));
       audioInputPromise = plan.audio.source === 'visual' && audioInfo === plan.visual
         ? visualPromise
         : downloadMedia(audioInfo.media, audioInfo.downloadType);
