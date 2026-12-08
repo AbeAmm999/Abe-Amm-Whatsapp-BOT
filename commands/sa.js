@@ -86,7 +86,7 @@ function help(prefix) {
     `5. Reply to an audio note with *${cmd}* if that audio note itself replies to an image/sticker/video.`,
     '',
     `Use *${cmd} cancel* to clear a saved selection.`,
-    `_Audio is trimmed to a maximum of ${MAX_SECONDS} seconds._`
+    `_Audio duration follows the source length; the sticker file must remain within 500 KB._`
   ].join('\n');
 }
 
