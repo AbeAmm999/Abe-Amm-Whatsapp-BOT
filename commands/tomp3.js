@@ -71,14 +71,27 @@ module.exports = async s => {
     msg: u,
     jid: v
   } = s;
-  const w = u.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const contextInfo = u.message?.extendedTextMessage?.contextInfo;
+  const quotedMessage = contextInfo?.quotedMessage;
   let x = u;
-  if (w) {
-    const ad = Object.keys(w)[0];
-    if (TYPES.has(ad)) {
+  if (quotedMessage) {
+    const quotedType = Object.keys(quotedMessage)[0];
+    if (TYPES.has(quotedType)) {
+      if (!contextInfo.stanzaId) {
+        return t.sendMessage(v, {
+          text: "Cannot identify the quoted media message. Please resend the media and try again."
+        }, {
+          quoted: u
+        });
+      }
       x = {
-        key: u.key,
-        message: w
+        key: {
+          remoteJid: u.key.remoteJid,
+          id: contextInfo.stanzaId,
+          participant: contextInfo.participant,
+          fromMe: false
+        },
+        message: quotedMessage
       };
     }
   }
