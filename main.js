@@ -987,11 +987,22 @@ module.exports = async (dv, dw, dx = {}) => {
     const ir = ip.type || "unknown";
     for (const it of iq) {
       try {
+        const incomingRemoteJid = it.key?.remoteJid;
+        if (incomingRemoteJid === "status@broadcast") {
+          logger.info("[AUTO VIEW STATUS] Event received (upsertType=" + ir +
+            ", id=" + (it.key?.id || "none") +
+            ", participant=" + (it.key?.participant || "none") +
+            ", participantAlt=" + (it.key?.participantAlt || "none") +
+            ", hasMessage=" + Boolean(it.message) + ")");
+        }
         if (it.key?.id && ei.has(it.key.id)) {
           ei.delete(it.key.id);
           continue;
         }
         if (!it.message) {
+          if (incomingRemoteJid === "status@broadcast") {
+            logger.warn("[AUTO VIEW STATUS] Status event has no message payload; skipped by message handler.");
+          }
           continue;
         }
         const iu = it.key.remoteJid;
