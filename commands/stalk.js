@@ -17,24 +17,33 @@ const getGroups = async a => {
   }, CACHE_TTL);
   return groupCache;
 };
-const resolveTarget = (c, d, e) => {
-  if (c[0]) {
-    const g = c[0].replace(/[^0-9]/g, "").trim();
-    if (g.length >= 7) {
-      return g + "@s.whatsapp.net";
-    }
+const normalizeUserJid = value => {
+  if (typeof value !== "string") return null;
+  const jid = value.replace(/:[0-9]+@/, "@").trim();
+  return jid.endsWith("@s.whatsapp.net") ? jid : null;
+};
+const resolveTarget = (args = [], quoted = null, msg = null) => {
+  const input = String(args[0] || "").trim();
+  if (input) {
+    const number = input.replace(/[^0-9]/g, "");
+    if (number.length >= 7) return number + "@s.whatsapp.net";
   }
-  if (d?.sender) {
-    const h = d.sender.replace(/:[0-9]+@/, "@");
-    if (h.endsWith("@s.whatsapp.net")) {
-      return h;
-    }
-  }
-  const f = e.message;
-  for (const i of Object.keys(f || {})) {
-    const j = f[i]?.contextInfo?.mentionedJid;
-    if (j?.length) {
-      return j[0];
+
+  // Prefer the actual quoted participant. Group JIDs are not valid user targets.
+  const quotedJid = normalizeUserJid(quoted?.participant) ||
+    normalizeUserJid(quoted?.sender) ||
+    normalizeUserJid(quoted?.remoteJid);
+  if (quotedJid) return quotedJid;
+
+  // Fallback to raw WhatsApp contextInfo if the dispatcher did not populate quoted.
+  const message = msg?.message || {};
+  for (const value of Object.values(message)) {
+    const context = value?.contextInfo;
+    const participant = normalizeUserJid(context?.participant);
+    if (participant && context?.quotedMessage) return participant;
+    for (const jid of context?.mentionedJid || []) {
+      const userJid = normalizeUserJid(jid);
+      if (userJid) return userJid;
     }
   }
   return null;
