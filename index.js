@@ -105,7 +105,7 @@ for (const file of commandFiles) {
   }
 }
 // Sticker Reaction aliases all point to the single commands/react.js router.
-for (const alias of ["sr", "usr", "ssr", "lsr", "rsr", "srm", "asr", "srr", "src", "srcon", "srcoff"]) {
+for (const alias of ["sr","sr2","sr5","sr10","usr","ssr","lsr","rsr","srm","asr","asr1","asr5","asr10","src","srcon","srcoff","srcdel","secdelall"]) {
   commands[alias] = commands.react;
 }
 const BotManager = require("./functions/botManager");
