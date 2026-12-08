@@ -1058,21 +1058,27 @@ module.exports = async (dv, dw, dx = {}) => {
             const reactionEmoji = graphemes.length
               ? graphemes[Math.floor(Math.random() * graphemes.length)]
               : "❤️";
-            await dv.sendMessage("status@broadcast", {
+            // Keep the status author's original addressing identity in the
+            // reaction key/recipient list. Auto-view receipts use the PN mapping,
+            // but status reactions must reference the participant identity from
+            // the received status stanza (often a LID).
+            const reactionAuthor = rawParticipant || statusAuthor;
+            const reactionResult = await dv.sendMessage("status@broadcast", {
               react: {
                 text: reactionEmoji,
                 key: {
                   remoteJid: "status@broadcast",
                   id: statusId,
-                  participant: statusAuthor,
+                  participant: reactionAuthor,
                   fromMe: false
                 }
               }
             }, {
-              statusJidList: [statusAuthor]
+              statusJidList: [reactionAuthor]
             });
-            logger.info("[AUTO REACT STATUS] Raw status reaction sent for " + statusAuthor +
-              " with " + reactionEmoji + " (id=" + statusId + ")");
+            logger.info("[AUTO REACT STATUS] Raw status reaction relay completed for " + reactionAuthor +
+              " with " + reactionEmoji + " (id=" + statusId +
+              ", resultId=" + (reactionResult?.key?.id || "none") + ")");
             const reactExpiry = setTimeout(() => rawStatusReactIds.delete(reactKey), 30 * 60 * 1000);
             reactExpiry.unref?.();
           } catch (reactError) {
