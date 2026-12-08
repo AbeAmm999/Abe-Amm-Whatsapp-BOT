@@ -184,12 +184,11 @@ module.exports = async function stickerAudio(ctx) {
 
     const [visualBuffer, audioInput] = await Promise.all([visualPromise, audioInputPromise]);
 
-    // Encode the audio and animated WebP at the same time; neither depends on
-    // the other's output until the final message is assembled.
-    const [audio, webpBuffer] = await Promise.all([
-      toOpus(audioInput, audioExt, sourceSeconds),
-      stickerFromBuffer(visualBuffer, plan.visual.type, sourceSeconds)
-    ]);
+    // Encode audio first and use its measured duration for the visual stream.
+    // This keeps the animation timeline aligned with the actual Opus audio,
+    // rather than relying only on WhatsApp's rounded source duration metadata.
+    const audio = await toOpus(audioInput, audioExt, sourceSeconds);
+    const webpBuffer = await stickerFromBuffer(visualBuffer, plan.visual.type, audio.seconds);
     const config = require('../config');
     const stickerBuffer = await addStickerExif(
       webpBuffer,
