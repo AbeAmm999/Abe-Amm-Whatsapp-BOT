@@ -1090,8 +1090,10 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Sticker annotation reactions use the same saved WebP collection as .SR.
-      // Keep this independent from emoji Auto React Status.
+      // Native WhatsApp Story Sticker Reaction (StatusStickerInteractionMessage).
+      // stickerKey is derived from the saved WebP SHA-256; this identifier mapping
+      // is experimental because the current Baileys fork exposes the proto but
+      // does not document custom .SSR sticker-key registration.
       if (config.autoStickerReactStatus) {
         const stickerReactKey = statusId + ":" + (rawParticipant || statusAuthor);
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
@@ -1107,26 +1109,36 @@ module.exports = async (dv, dw, dx = {}) => {
               );
               if (!selected.length) throw new Error("No valid saved sticker could be selected.");
               const reactionAuthor = rawParticipant || statusAuthor;
-              const parentKey = {
-                remoteJid: "status@broadcast",
-                fromMe: false,
-                id: statusId,
-                participant: reactionAuthor
-              };
-              const sentKey = await stickerReaction.sendAnnotation(
-                dv, "status@broadcast", selected[0].buffer, parentKey, null,
-                { statusJidList: [reactionAuthor] }
-              );
+              const stickerKey = require("crypto")
+                .createHash("sha256")
+                .update(selected[0].buffer)
+                .digest("base64");
+              const reactionResult = await dv.sendMessage("status@broadcast", {
+                statusStickerInteractionMessage: {
+                  key: {
+                    remoteJid: "status@broadcast",
+                    id: statusId,
+                    participant: reactionAuthor,
+                    fromMe: false
+                  },
+                  stickerKey,
+                  type: 1
+                },
+                raw: true
+              }, {
+                statusJidList: [reactionAuthor]
+              });
               stickerReaction.write(stickerReaction.FILE, stickerSettings);
-              logger.info("[AUTO STICKER REACT STATUS] Sticker annotation relay completed for " +
+              logger.info("[AUTO STICKER REACT STATUS] Native status sticker interaction submitted for " +
                 reactionAuthor + " (statusId=" + statusId +
-                ", resultId=" + (sentKey?.id || "none") + ")");
+                ", resultId=" + (reactionResult?.key?.id || "none") +
+                ", stickerKey=" + stickerKey + ")");
             }
             const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
             stickerExpiry.unref?.();
           } catch (stickerReactError) {
             rawStatusStickerReactIds.delete(stickerReactKey);
-            logger.warn("[AUTO STICKER REACT STATUS] Sticker reaction failed for " + statusAuthor +
+            logger.warn("[AUTO STICKER REACT STATUS] Native status sticker interaction failed for " + statusAuthor +
               ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
           }
         }
