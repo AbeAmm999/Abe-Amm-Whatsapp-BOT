@@ -142,7 +142,14 @@ module.exports = async function sticker(ctx) {
     await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
     let buffer = await downloadMedia(ctx, media);
     if (isVideo) buffer = await makeVideoSticker(buffer);
-    else buffer = await sharp(buffer, { failOn: 'none' }).rotate().webp({ quality: 88, effort: 5 }).toBuffer();
+    else buffer = await sharp(buffer, { failOn: 'none' })
+      .rotate()
+      .resize(512, 512, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      })
+      .webp({ quality: 88, effort: 5, alphaQuality: 90 })
+      .toBuffer();
     const sticker = new Sticker(buffer, {
       pack: config.stickerPackname || config.sticker_packname || defaults.stickerPackname || defaults.packname,
       author: config.stickerAuthor || config.sticker_author || defaults.stickerAuthor || defaults.author,
