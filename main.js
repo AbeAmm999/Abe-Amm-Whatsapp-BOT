@@ -988,6 +988,7 @@ module.exports = async (dv, dw, dx = {}) => {
     dv._vanguardAutoViewStatusRawListener = true;
     const rawStatusReadIds = new Set();
     const rawStatusReactIds = new Set();
+    const rawStatusStickerReactIds = new Set();
     dv.ws.on("CB:status", ee(async statusNode => {
       const attrs = statusNode?.attrs || {};
       const statusId = attrs.id || "";
@@ -997,7 +998,7 @@ module.exports = async (dv, dw, dx = {}) => {
         ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
         ", type=" + (attrs.type || "unknown") + ")");
 
-      if ((!config.autoViewStatus && !config.autoReactStatus) || !statusId) {
+      if ((!config.autoViewStatus && !config.autoReactStatus && !config.autoStickerReactStatus) || !statusId) {
         return;
       }
 
@@ -1085,6 +1086,48 @@ module.exports = async (dv, dw, dx = {}) => {
             rawStatusReactIds.delete(reactKey);
             logger.warn("[AUTO REACT STATUS] Raw status reaction failed for " + statusAuthor +
               ": " + (reactError?.message || reactError));
+          }
+        }
+      }
+
+      // Sticker annotation reactions use the same saved WebP collection as .SR.
+      // Keep this independent from emoji Auto React Status.
+      if (config.autoStickerReactStatus) {
+        const stickerReactKey = statusId + ":" + (rawParticipant || statusAuthor);
+        if (!rawStatusStickerReactIds.has(stickerReactKey)) {
+          rawStatusStickerReactIds.add(stickerReactKey);
+          try {
+            const availableStickers = stickerReaction.getStickers();
+            if (!availableStickers.length) {
+              logger.warn("[AUTO STICKER REACT STATUS] No valid saved stickers. Save one with .SSR first.");
+            } else {
+              const stickerSettings = stickerReaction.settings();
+              const selected = stickerReaction.pickRandomStickers(
+                availableStickers, 1, "status:" + statusAuthor, stickerSettings
+              );
+              if (!selected.length) throw new Error("No valid saved sticker could be selected.");
+              const reactionAuthor = rawParticipant || statusAuthor;
+              const parentKey = {
+                remoteJid: "status@broadcast",
+                fromMe: false,
+                id: statusId,
+                participant: reactionAuthor
+              };
+              const sentKey = await stickerReaction.sendAnnotation(
+                dv, "status@broadcast", selected[0].buffer, parentKey, null,
+                { statusJidList: [reactionAuthor] }
+              );
+              stickerReaction.write(stickerReaction.FILE, stickerSettings);
+              logger.info("[AUTO STICKER REACT STATUS] Sticker annotation relay completed for " +
+                reactionAuthor + " (statusId=" + statusId +
+                ", resultId=" + (sentKey?.id || "none") + ")");
+            }
+            const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
+            stickerExpiry.unref?.();
+          } catch (stickerReactError) {
+            rawStatusStickerReactIds.delete(stickerReactKey);
+            logger.warn("[AUTO STICKER REACT STATUS] Sticker reaction failed for " + statusAuthor +
+              ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
           }
         }
       }
