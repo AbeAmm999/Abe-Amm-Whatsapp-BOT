@@ -2,6 +2,9 @@ const {
   resolveTarget
 } = require("../lib/resolveTarget");
 const {
+  jidToNum
+} = require("../lib/utils");
+const {
   addGSudo,
   addGSudoAlias,
   matchGSudo
@@ -32,11 +35,25 @@ module.exports = async a => {
       quoted: f
     });
   }
-  const j = i.num;
-  const k = i.displayJid || j + "@s.whatsapp.net";
+  if (i.jid?.endsWith("@lid") && !i.realJid) {
+    return b.sendMessage(c, {
+      text: "❌ *Cannot resolve this user's phone number.* Please use their phone number or try again from the group where they are a member."
+    }, {
+      quoted: f
+    });
+  }
+  const j = i.realJid ? jidToNum(i.realJid) : i.num;
+  const k = i.realJid || i.displayJid || j + "@s.whatsapp.net";
+  if (!j) {
+    return b.sendMessage(c, {
+      text: "❌ *Could not resolve target phone number.*"
+    }, {
+      quoted: f
+    });
+  }
   if (j === DEV) {
     return b.sendMessage(c, {
-      text: "✅ @" + j + " added to group sudo",
+      text: "✅ @"+ j + " added to group sudo",
       mentions: [k]
     }, {
       quoted: f
