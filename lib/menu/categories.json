@@ -121,7 +121,7 @@
       ".SRM GROUPS ON/OFF — All groups",
       ".SRM GROUP GROUP_ID ON/OFF — Selected group",
       ".SRM CHAT PHONE ON/OFF — Selected private chat",
-      ".ASR1 / .ASR5 / .ASR10 — Auto Sticker React (1–10 stickers)",
+      ".ASR1–.ASR10 — Auto Sticker React (1–10 stickers)",
       ".SRC — Add custom keyword(s)",
       ".SRCON — Turn SRC mode ON",
       ".SRCOFF — Turn SRC mode OFF without deleting keywords",
