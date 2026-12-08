@@ -1109,10 +1109,9 @@ module.exports = async (dv, dw, dx = {}) => {
               );
               if (!selected.length) throw new Error("No valid saved sticker could be selected.");
               const reactionAuthor = rawParticipant || statusAuthor;
-              const stickerKey = require("crypto")
-                .createHash("sha256")
-                .update(selected[0].buffer)
-                .digest("base64");
+              // CONTROL TEST: use the documented built-in key "heart" to
+              // isolate native status-reaction delivery from custom .SSR key mapping.
+              const stickerKey = "heart";
               const reactionResult = await dv.sendMessage("status@broadcast", {
                 statusStickerInteractionMessage: {
                   key: {
