@@ -341,6 +341,16 @@ async function addKeyword(ctx) {
   return ctx.reply('✅ SRC mode is ON. Added keywords: ' + added.join(' | '))
 }
 
+async function turnSrcOn(ctx) {
+  if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
+  const s = stickerReaction.settings()
+  const keywords = Array.isArray(s.keywords) ? s.keywords.map(value => String(value).trim()).filter(Boolean) : []
+  if (!keywords.length) return ctx.reply('No .SRC keywords are saved. Add keywords first with .SRC keyword one, keyword two.')
+  s.srcEnabled = true
+  stickerReaction.write(stickerReaction.FILE, s)
+  return ctx.reply('✅ SRC mode is ON. Existing keywords are active again: ' + keywords.join(' | '))
+}
+
 async function turnSrcOff(ctx) {
   if (!stickerReaction.allowedGlobal(ctx)) return ctx.reply('Only Owner/Sudo can manage global Auto Reaction keywords.')
   const s = stickerReaction.settings()
@@ -361,6 +371,7 @@ async function commandRouter(ctx) {
     case 'asr': return setAutomaticCount(ctx)
     case 'srr': return setRandomReactionCount(ctx)
     case 'src': return addKeyword(ctx)
+    case 'srcon': return turnSrcOn(ctx)
     case 'srcoff': return turnSrcOff(ctx)
     case 'react':
     default: return runLegacyReact(ctx)
