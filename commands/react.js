@@ -38,11 +38,6 @@ async function manualStickerReaction(ctx) {
   if (raw === 'settings') return showSettings(ctx)
   const count = raw === '' ? 1 : Number(raw)
   if (!Number.isInteger(count) || count < 1 || count > 10) return ctx.reply('Usage: .SR [1-10] | .SR Manual | .SR Settings')
-  // Manual .SR must target an existing message; never report success for an unquoted command.
-  if (!ctx.quoted?.stanzaId) {
-    await ctx.react('❌').catch(() => {})
-    return ctx.reply('❌ Please reply to a message with .SR to send a sticker reaction.\n\nExample: Reply to someone\'s message, then type .SR.')
-  }
   try {
     // Status reactions are cosmetic and must never block sticker delivery.
     await Promise.resolve(ctx.react?.('⏳')).catch(() => {})
