@@ -1119,17 +1119,15 @@ module.exports = async (dv, dw, dx = {}) => {
             rawStatusStickerReactIds.add(stickerReactKey);
             let stickerSent = false;
             try {
+              // The Status interaction key uses the owner's chat JID, matching
+              // Baileys' documented Status Sticker Interaction message shape.
               const statusMessageKey = {
-                remoteJid: "status@broadcast",
+                remoteJid: statusAuthor,
                 id: statusId,
-                participant: rawParticipant || statusAuthor,
                 fromMe: false
               };
 
-              // StatusStickerInteractionMessage is a raw protocol message, not
-              // ordinary chat content. sendMessage() calls generateWAMessageContent()
-              // and rejects it as "Invalid media type", so relay it directly.
-              const reactionMessageId = require("crypto").randomBytes(5).toString("hex").toUpperCase();
+              const reactionMessageId = generateMessageIDV2(dv.user?.id);
               await dv.relayMessage(statusAuthor, {
                 messageContextInfo: {
                   messageSecret: require("crypto").randomBytes(32)
@@ -1150,9 +1148,9 @@ module.exports = async (dv, dw, dx = {}) => {
               }
 
               stickerSent = true;
-              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction submitted to status owner " +
+              logger.info("[AUTO STICKER REACT STATUS] Status interaction relay call completed for " +
                 statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
-                ", statusId=" + statusId + ", resultId=" + reactionResult.key.id + ")");
+                ", statusId=" + statusId + ", messageId=" + reactionMessageId + ")");
             } catch (stickerReactError) {
               logger.warn("[AUTO STICKER REACT STATUS] Sticker interaction failed for " + statusAuthor +
                 ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
