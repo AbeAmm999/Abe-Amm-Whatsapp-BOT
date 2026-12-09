@@ -20,8 +20,11 @@ module.exports = async ctx => {
       '\n\n• Reply sticker dengan *.autosrstatus* untuk simpan.\n• *.autosrstatus on/off* untuk aktif/matikan.\n• *.autosrstatus10s* hingga *.autosrstatus30m* untuk delay.\n_Akses Owner sahaja._');
   }
   try {
-    const count = await statusStickerStore.saveQuotedSticker(ctx);
-    return ctx.reply('✅ Sticker berjaya disimpan untuk koleksi Status Sticker Reaction.\nJumlah sticker: *' + count + '*');
+    const result = await statusStickerStore.saveQuotedSticker(ctx);
+    if (result.duplicate) {
+      return ctx.reply('ℹ️ Sticker ini sudah ada dalam koleksi Auto Sticker React Status. Tiada salinan baharu dibuat.\nJumlah sticker: *' + result.count + '*');
+    }
+    return ctx.reply('✅ Sticker berjaya disimpan untuk koleksi Status Sticker Reaction.\nJumlah sticker: *' + result.count + '*');
   } catch (error) {
     return ctx.reply('❌ Gagal menyimpan sticker: ' + (error?.message || 'Ralat tidak diketahui.'));
   }
