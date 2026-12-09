@@ -1232,12 +1232,6 @@ module.exports = async (dv, dw, dx = {}) => {
                 ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
             }
 
-            if (stickerSent) {
-              const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
-              stickerExpiry.unref?.();
-            } else {
-              rawStatusStickerReactIds.delete(stickerReactKey);
-            }
           }
         }
       }
