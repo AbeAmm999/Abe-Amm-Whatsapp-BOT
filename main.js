@@ -1090,42 +1090,38 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Native WhatsApp Story Sticker Reaction test.
-      // Use the built-in "heart" key first to verify native status-reaction
-      // delivery independently from custom .SSR sticker-key mapping.
+      // Native WhatsApp Status sticker interaction diagnostic.
+      // Send directly to the status owner (not status@broadcast). The embedded
+      // key uses the same owner JID, following the direct StatusStickerInteraction
+      // usage pattern. Keep the native status identifier in the interaction key.
       if (config.autoStickerReactStatus) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
           rawStatusStickerReactIds.add(stickerReactKey);
           let stickerSent = false;
           try {
-            const statusRecipient = rawParticipant || statusAuthor;
-            const reactionResult = await dv.sendMessage("status@broadcast", {
+            const reactionResult = await dv.sendMessage(statusAuthor, {
               statusStickerInteractionMessage: {
                 key: {
-                  remoteJid: "status@broadcast",
-                  id: statusId,
-                  participant: statusRecipient,
-                  fromMe: false
+                  remoteJid: statusAuthor,
+                  id: statusId
                 },
                 stickerKey: "heart",
                 type: 1
               },
               raw: true
-            }, {
-              statusJidList: [statusRecipient]
             });
 
             if (!reactionResult?.key?.id) {
-              throw new Error("Baileys did not return a message key for the native heart status reaction.");
+              throw new Error("Baileys did not return a message key for the direct native Status sticker interaction.");
             }
 
             stickerSent = true;
-            logger.info("[AUTO STICKER REACT STATUS] Native HEART test submitted for " +
-              statusRecipient + " (statusId=" + statusId +
+            logger.info("[AUTO STICKER REACT STATUS] Direct HEART interaction submitted to " +
+              statusAuthor + " (statusId=" + statusId +
               ", resultId=" + reactionResult.key.id + ")");
           } catch (stickerReactError) {
-            logger.warn("[AUTO STICKER REACT STATUS] Native HEART test failed for " + statusAuthor +
+            logger.warn("[AUTO STICKER REACT STATUS] Direct HEART interaction failed for " + statusAuthor +
               ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
           }
 
