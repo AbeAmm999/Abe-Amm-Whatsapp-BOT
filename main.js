@@ -998,6 +998,27 @@ module.exports = async (dv, dw, dx = {}) => {
     const rawStatusReadIds = new Set();
     const rawStatusReactIds = new Set();
     const rawStatusStickerReactIds = new Set();
+    const autoReactStatusViewedIds = new Set();
+    const markNewAutoReactStatusViewed = ({ statusId, author, timestamp }) => {
+      const activationAt = Number(config.autoReactStatusEnabledAt || 0);
+      const publishedAt = statusTimestampMs(timestamp);
+      if (!config.autoReactStatus || !activationAt || !publishedAt || publishedAt < activationAt) return;
+      const key = statusId + ":" + author;
+      if (autoReactStatusViewedIds.has(key)) return;
+      autoReactStatusViewedIds.add(key);
+      setImmediate(async () => {
+        try {
+          await dv.sendReceipt("status@broadcast", author, [statusId], "read");
+          logger.info("[AUTO REACT STATUS] New status marked as viewed for " + author + " (id=" + statusId + ")");
+        } catch (error) {
+          autoReactStatusViewedIds.delete(key);
+          logger.warn("[AUTO REACT STATUS] Failed to mark new status as viewed for " + author +
+            ": " + (error?.message || error));
+        }
+      });
+      const expiry = setTimeout(() => autoReactStatusViewedIds.delete(key), 30 * 60 * 1000);
+      expiry.unref?.();
+    };
     const scheduledAutoReactStatusIds = new Set();
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
@@ -1100,6 +1121,7 @@ module.exports = async (dv, dw, dx = {}) => {
       // React directly from the raw status event too: newer Baileys versions
       // may ACK CB:status without emitting a matching messages.upsert.
       if (config.autoReactStatus) {
+        markNewAutoReactStatusViewed({ statusId, author: statusAuthor, timestamp: attrs.t });
         const reactKey = statusId + ":" + statusAuthor;
         if (!rawStatusReactIds.has(reactKey)) {
           rawStatusReactIds.add(reactKey);
@@ -1444,6 +1466,13 @@ module.exports = async (dv, dw, dx = {}) => {
             }
             const kq = config.autoViewStatus ?? config.status?.view ?? false;
             const kr = config.autoReactStatus ?? config.status?.like ?? false;
+            if (kr) {
+              markNewAutoReactStatusViewed({
+                statusId: kn.id,
+                author: ko,
+                timestamp: it.messageTimestamp
+              });
+            }
             if (!kq && !kr) {
               // Status caching is independent of auto-view and auto-react.
               setImmediate(() => saveMessage(it, ko, "status@broadcast", true).catch(error => {
