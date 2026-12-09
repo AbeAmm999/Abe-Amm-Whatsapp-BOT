@@ -11,6 +11,7 @@ module.exports = {
   "alwaysOnline": false,
   "autoViewStatus": false,
   "autoReactStatus": false,
+  "autoReactStatusDelayMs": 0,
   "autoStickerReactStatus": false,
   "chatbot": true,
   "chatbotMode": "off",
