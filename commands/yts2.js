@@ -114,32 +114,40 @@ module.exports = async ctx => {
     }
 
     // Official Baileys carousel shape: top-level text + cards, without viewOnce.
+    // Native carousel must be wrapped by Baileys as a view-once interactive
+    // envelope. Keep URL-based card images so Baileys handles download/upload.
     const sent = await sock.sendMessage(jid, {
       text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
-      cards
+      cards,
+      viewOnce: true
     }, { quoted: msg });
 
-    const builtCards = sent?.message?.interactiveMessage?.carouselMessage?.cards;
+    const wrappedMessage = sent?.message?.viewOnceMessage?.message;
+    const builtCards = wrappedMessage?.interactiveMessage?.carouselMessage?.cards;
     if (!sent?.key?.id || !Array.isArray(builtCards) || builtCards.length !== cards.length) {
-      console.error("[YTS2] Baileys did not build the expected carousel:", {
-        messageKeys: Object.keys(sent?.message || {}),
+      console.error("[YTS2] Wrapped carousel build failed:", {
+        outerMessageKeys: Object.keys(sent?.message || {}),
+        innerMessageKeys: Object.keys(wrappedMessage || {}),
         builtCardCount: Array.isArray(builtCards) ? builtCards.length : 0,
         expectedCardCount: cards.length
       });
-      return reply("❌ Carousel was not built correctly. Check hosting logs for [YTS2].");
+      return reply("❌ Carousel envelope was not built correctly. Check hosting logs for [YTS2].");
     }
 
-    console.log("[YTS2] Local carousel built:", JSON.stringify({
-      messageType: Object.keys(sent.message),
+    console.log("[YTS2] Wrapped carousel built:", JSON.stringify({
+      outerMessageKeys: Object.keys(sent.message),
+      innerMessageKeys: Object.keys(wrappedMessage),
+      contextInfoKeys: Object.keys(wrappedMessage?.messageContextInfo || {}),
       cardCount: builtCards.length,
+      carouselCardType: wrappedMessage.interactiveMessage.carouselMessage.carouselCardType,
       firstCardHeader: Object.keys(builtCards[0]?.header || {}),
       firstCardHasImage: Boolean(builtCards[0]?.header?.imageMessage),
       firstCardButtonCount: builtCards[0]?.nativeFlowMessage?.buttons?.length || 0,
       messageId: sent.key.id
     }));
 
-    return reply("✅ YouTube carousel submitted (local build: " + builtCards.length + " cards).");
+    return reply("✅ YouTube carousel relay accepted: " + builtCards.length + " cards.");
   } catch (error) {
     console.error("[YTS2] Liaa carousel error:", error?.stack || error);
     return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
