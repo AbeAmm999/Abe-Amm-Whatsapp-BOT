@@ -3,6 +3,8 @@
 // .yts2 — Uses @itsliaaa/baileys native cards carousel API.
 // Keep this command isolated; reuse the existing audio downloader.
 const yts = require("yt-search");
+const axios = require("axios");
+const sharp = require("sharp");
 const audioDownloader = require("../lib/audioDownloader");
 
 const MAX_CARDS = 6;
@@ -75,14 +77,41 @@ module.exports = async ctx => {
       const thumbnailValue = typeof rawThumbnail === "string"
         ? rawThumbnail
         : rawThumbnail?.url || rawThumbnail?.[0]?.url;
-      let thumbnail;
+      let thumbnailUrl;
       try {
         const imageUrl = new URL(String(thumbnailValue || ""));
-        if (imageUrl.protocol === "https:") thumbnail = imageUrl.toString();
+        if (imageUrl.protocol === "https:") thumbnailUrl = imageUrl.toString();
       } catch (_) {}
 
-      if (!thumbnail) {
-        console.warn("[YTS2] Skipping result with invalid thumbnail:", url);
+      if (!thumbnailUrl) {
+        console.warn("[YTS2] Skipping result with invalid thumbnail URL:", url);
+        continue;
+      }
+
+      // Download and normalize thumbnails before passing them to Baileys.
+      // This avoids Baileys failing its media-header check on remote image responses.
+      let thumbnail;
+      try {
+        const response = await axios.get(thumbnailUrl, {
+          responseType: "arraybuffer",
+          timeout: 15000,
+          maxContentLength: 8 * 1024 * 1024,
+          maxBodyLength: 8 * 1024 * 1024,
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+            Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
+          }
+        });
+        const sourceBuffer = Buffer.from(response.data);
+        if (!sourceBuffer.length) throw new Error("Empty thumbnail response");
+        thumbnail = await sharp(sourceBuffer, { failOn: "none" })
+          .rotate()
+          .resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toBuffer();
+        if (!thumbnail.length) throw new Error("Thumbnail conversion returned empty data");
+      } catch (imageError) {
+        console.warn("[YTS2] Skipping thumbnail that could not be normalized:", thumbnailUrl, imageError.message);
         continue;
       }
 
@@ -94,7 +123,7 @@ module.exports = async ctx => {
         "📅 *PUBLISHED:* " + published;
 
       cards.push({
-        image: { url: thumbnail },
+        image: thumbnail,
         caption,
         footer: "YouTube Search",
         nativeFlow: [
