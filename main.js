@@ -1124,10 +1124,8 @@ module.exports = async (dv, dw, dx = {}) => {
               const reactionResult = await dv.sendMessage(statusAuthor, {
                 statusStickerInteractionMessage: {
                   key: {
-                    remoteJid: "status@broadcast",
-                    id: statusId,
-                    participant: rawParticipant || statusAuthor,
-                    fromMe: false
+                    remoteJid: statusAuthor,
+                    id: statusId
                   },
                   stickerKey,
                   type: 1
