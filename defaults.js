@@ -10,6 +10,7 @@ module.exports = {
   "autoRecordType": "off",
   "alwaysOnline": false,
   "autoViewStatus": false,
+  "autoViewStatusDelayMs": 0,
   "autoReactStatus": false,
   "autoReactStatusDelayMs": 0,
   "autoReactStatusEnabledAt": 0,
