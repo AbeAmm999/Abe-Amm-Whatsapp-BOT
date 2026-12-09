@@ -994,9 +994,17 @@ module.exports = async (dv, dw, dx = {}) => {
       const statusId = attrs.id || "";
       const statusFrom = attrs.from || "";
       const rawParticipant = attrs.participant || "";
+      const statusType = attrs.type || "";
       logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
         ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
-        ", type=" + (attrs.type || "unknown") + ")");
+        ", type=" + (statusType || "unknown") + ")");
+
+      // CB:status also carries reaction/reply notifications. They are not
+      // new status updates and must never trigger an automatic reaction.
+      if (statusType === "reaction") {
+        logger.debug("[AUTO VIEW STATUS] Ignoring status reaction stanza; not a new status.");
+        return;
+      }
 
       if ((!config.autoViewStatus && !config.autoReactStatus && !config.autoStickerReactStatus) || !statusId) {
         return;
