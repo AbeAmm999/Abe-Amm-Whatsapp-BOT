@@ -71,10 +71,18 @@ module.exports = async ctx => {
         ? Number(video.views).toLocaleString("en-US")
         : "N/A";
       const published = safeText(video?.ago || video?.published);
-      const thumbnail = video?.thumbnail || video?.image;
+      const rawThumbnail = video?.thumbnail || video?.image;
+      const thumbnailValue = typeof rawThumbnail === "string"
+        ? rawThumbnail
+        : rawThumbnail?.url || rawThumbnail?.[0]?.url;
+      let thumbnail;
+      try {
+        const imageUrl = new URL(String(thumbnailValue || ""));
+        if (imageUrl.protocol === "https:") thumbnail = imageUrl.toString();
+      } catch (_) {}
 
       if (!thumbnail) {
-        console.warn("[YTS2] Skipping result without thumbnail:", url);
+        console.warn("[YTS2] Skipping result with invalid thumbnail:", url);
         continue;
       }
 
@@ -101,10 +109,10 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // Match the documented @itsliaaa/baileys carousel payload.
-    // The top-level text is the carousel body; cards hold the individual media cards.
+    // IMPORTANT: Liaa Baileys checks top-level "text" before "cards".
+    // Do not pass top-level text here; that bypasses carousel generation.
+    // Each card caption supplies its own visible body text.
     const sent = await sock.sendMessage(jid, {
-      text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
       cards
     }, { quoted: msg });
@@ -114,7 +122,13 @@ module.exports = async ctx => {
       return reply("❌ WhatsApp did not confirm carousel delivery. Check hosting logs for [YTS2].");
     }
 
-    return reply("✅ YouTube carousel sent: " + cards.length + " cards.");
+    const sentCards = sent?.message?.interactiveMessage?.carouselMessage?.cards;
+    if (!Array.isArray(sentCards) || sentCards.length !== cards.length) {
+      console.error("[YTS2] Send returned without the expected carousel payload:", Object.keys(sent?.message || {}));
+      return reply("❌ Carousel payload was not generated. Check hosting logs for [YTS2].");
+    }
+
+    return reply("✅ YouTube carousel delivered: " + sentCards.length + " cards.");
   } catch (error) {
     console.error("[YTS2] Liaa carousel error:", error?.stack || error);
     return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
