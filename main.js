@@ -706,7 +706,8 @@ module.exports = async (dv, dw, dx = {}) => {
       const fq = fo(fn.caption || "");
       const fr = fn.image || fn.video || fn.audio || fn.document || fn.sticker;
       const ft = fn.react || fn.contacts || fn.location || fn.poll || fn.buttons || fn.list || fn
-        .templateButtons || fn.groupInvite || fn.delete || fn.statusStickerInteractionMessage;
+        .templateButtons || fn.groupInvite || fn.delete || fn.statusStickerInteractionMessage ||
+        (Array.isArray(fn.cards) && fn.cards.length > 0);
       return !fp && !fq && !fr && !ft;
     };
     if (fj(fg)) {
