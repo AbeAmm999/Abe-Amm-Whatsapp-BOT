@@ -1,31 +1,46 @@
 'use strict';
 
-const config = require('../config');
-const defaults = require('../defaults');
+const statusStickerStore = require('../lib/statusStickerStore');
 
 module.exports = async ctx => {
-  if (!ctx.isSudo && !ctx.isOwner && !ctx.isMaster) {
-    return ctx.reply('❌ Only sudo/owner can use this command!');
+  // This command is Owner-only. Sudo users and delegated admins are rejected.
+  if (!ctx.isOwner) {
+    return ctx.reply('❌ Command ini hanya boleh digunakan oleh Owner bot.');
   }
 
   const option = String(ctx.args?.[0] || '').toLowerCase();
-  if (!['on', 'off'].includes(option)) {
-    const enabled = config.autoStickerReactStatus ?? defaults.autoStickerReactStatus ?? false;
+
+  if (option === 'on' || option === 'off') {
+    const enabled = option === 'on';
+    statusStickerStore.setEnabled(enabled);
     return ctx.reply(
       '🎭 *AUTO STICKER REACT STATUS*\n' +
-      'Usage: *.autostickerreactstatus on/off*\n' +
-      'Current: ' + (enabled ? '✅ ON' : '❌ OFF') + '\n' +
-      'Sticker source: your saved stickers from *.SSR*\n' +
-      'Save at least one sticker with *.SSR* before enabling. Native custom-sticker key mapping is experimental.'
+      '*Status:* ' + (enabled ? '✅ ON' : '❌ OFF') + '\n' +
+      '*Sticker tersimpan:* ' + statusStickerStore.getSavedStickers().length
     );
   }
 
-  config.autoStickerReactStatus = option === 'on';
-  return ctx.reply(
-    '🎭 *AUTO STICKER REACT STATUS*\n' +
-    (config.autoStickerReactStatus
-      ? '✅ ON — Bot will send a native WhatsApp Story Sticker Reaction using a sticker saved with .SSR.'
-      : '❌ OFF — Automatic story sticker reactions are disabled.') +
-    '\nSticker source: *.SSR* collection. Native reaction mode.'
-  );
+  if (option) {
+    return ctx.reply('❌ Pilihan tidak sah. Gunakan *.autostickerreactstatus on/off* atau reply kepada sticker untuk menyimpannya.');
+  }
+
+  if (!ctx.quoted?.message) {
+    const settings = statusStickerStore.getSettings();
+    return ctx.reply(
+      '🎭 *AUTO STICKER REACT STATUS*\n' +
+      '*Status:* ' + (settings.enabled ? '✅ ON' : '❌ OFF') + '\n' +
+      '*Sticker tersimpan:* ' + statusStickerStore.getSavedStickers().length + '\n\n' +
+      '• Reply kepada satu sticker dengan *.autostickerreactstatus* untuk simpan.\n' +
+      '• *.autostickerreactstatus on* untuk aktifkan.\n' +
+      '• *.autostickerreactstatus off* untuk matikan.\n\n' +
+      '_Akses Owner sahaja._'
+    );
+  }
+
+  try {
+    const count = await statusStickerStore.saveQuotedSticker(ctx);
+    return ctx.reply('✅ Sticker berjaya disimpan untuk koleksi Status Sticker Reaction.\nJumlah sticker: *' + count + '*');
+  } catch (error) {
+    return ctx.reply('❌ Gagal menyimpan sticker: ' + (error?.message || 'Ralat tidak diketahui.'));
+  }
 };
