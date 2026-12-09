@@ -187,24 +187,32 @@ module.exports = async ctx => {
     }));
 
     const outgoing = generateWAMessageFromContent(jid, {
-      interactiveMessage: proto.Message.InteractiveMessage.create({
-        body: { text: "🎬 YouTube Search Results" },
-        footer: { text: "Swipe left or right to browse" },
-        header: { title: "", hasMediaAttachment: false },
-        carouselMessage: {
-          cards: carouselCards,
-          carouselCardType: 1,
-          messageVersion: 1
+      viewOnceMessage: {
+        message: {
+          messageContextInfo: {
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2
+          },
+          interactiveMessage: proto.Message.InteractiveMessage.create({
+            body: { text: "🎬 YouTube Search Results" },
+            footer: { text: "Swipe left or right to browse" },
+            header: { title: "", hasMediaAttachment: false },
+            carouselMessage: {
+              cards: carouselCards,
+              carouselCardType: proto.Message.InteractiveMessage.CarouselMessage.CarouselCardType.HSCROLL_CARDS,
+              messageVersion: 1
+            }
+          })
         }
-      })
+      }
     }, {
       userJid: sock.user.id,
       quoted: msg
     });
 
-    if (!outgoing?.key?.id || !Array.isArray(outgoing?.message?.interactiveMessage?.carouselMessage?.cards) ||
-        outgoing.message.interactiveMessage.carouselMessage.cards.length !== cards.length) {
-      console.error("[YTS2] Raw carousel protobuf validation failed.");
+    const sentCarousel = outgoing?.message?.viewOnceMessage?.message?.interactiveMessage?.carouselMessage?.cards;
+    if (!outgoing?.key?.id || !Array.isArray(sentCarousel) || sentCarousel.length !== cards.length) {
+      console.error("[YTS2] Wrapped carousel protobuf validation failed:", Object.keys(outgoing?.message || {}));
       return reply("❌ Carousel could not be built. Check hosting logs for [YTS2].");
     }
 
