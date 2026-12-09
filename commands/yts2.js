@@ -1,11 +1,11 @@
 "use strict";
 
-// .yts2 — YouTube result cards with AUDIO / DOCUMENT actions.
-// Isolated command; reuses the existing audioDownloader helper.
+// .yts2 — Uses @itsliaaa/baileys native cards carousel API.
+// Keep this command isolated; reuse the existing audio downloader.
 const yts = require("yt-search");
 const audioDownloader = require("../lib/audioDownloader");
 
-const MAX_RESULTS = 6;
+const MAX_CARDS = 6;
 const MAX_QUERY_LENGTH = 200;
 
 const safeText = (value, fallback = "N/A") => {
@@ -26,14 +26,6 @@ const getVideoUrl = value => {
   }
 };
 
-const sendAndConfirm = async (sock, jid, content, msg) => {
-  const sent = await sock.sendMessage(jid, content, msg ? { quoted: msg } : {});
-  if (!sent?.key?.id) {
-    throw new Error("WhatsApp did not return a message ID for the result card.");
-  }
-  return sent;
-};
-
 module.exports = async ctx => {
   const { sock, jid, msg, reply, args = [] } = ctx || {};
   const input = (Array.isArray(args) ? args.join(" ") : String(args || "")).trim();
@@ -42,17 +34,16 @@ module.exports = async ctx => {
     return reply(
       "🎬 *YouTube Search*\n\n" +
       "Usage: *.yts2 <song / video name>*\n" +
-      "Download: *.yts2 audio <YouTube URL>*\n" +
-      "As document: *.yts2 document <YouTube URL>*"
+      "Download: tap AUDIO or DOCUMENT on a result card."
     );
   }
 
-  // Accept a complete YouTube URL, including query strings and extra parameters.
-  const actionMatch = input.match(/^(audio|document)\s+(https?:\/\/\S+)$/i);
+  // Button replies are routed through getBody() as selectedButtonId in main.js.
+  const actionMatch = input.match(/^(?:\.yts2\s+)?(audio|document)\s+(https?:\/\/\S+)$/i);
   if (actionMatch) {
     const mode = actionMatch[1].toLowerCase();
     const url = getVideoUrl(actionMatch[2]);
-    if (!url) return reply("❌ Please provide a valid YouTube URL.");
+    if (!url) return reply("❌ Invalid YouTube URL.");
     return audioDownloader({ ...ctx, command: "yts2", args: [url] }, mode);
   }
 
@@ -60,17 +51,15 @@ module.exports = async ctx => {
     return reply("❌ YouTube search is unavailable in this session.");
   }
 
-  const query = input.slice(0, MAX_QUERY_LENGTH);
+  const query = input.replace(/^\.yts2\s+/i, "").slice(0, MAX_QUERY_LENGTH);
   await reply("🔎 Searching YouTube for: *" + query + "*...");
 
   try {
     const result = await yts(query);
-    const videos = Array.isArray(result?.videos) ? result.videos.slice(0, MAX_RESULTS) : [];
+    const videos = Array.isArray(result?.videos) ? result.videos.slice(0, MAX_CARDS) : [];
     if (!videos.length) return reply("❌ No YouTube results found for: *" + query + "*");
 
-    let sentCount = 0;
-    let failedCount = 0;
-
+    const cards = [];
     for (const video of videos) {
       const url = getVideoUrl(video?.url);
       if (!url) continue;
@@ -82,52 +71,51 @@ module.exports = async ctx => {
         ? Number(video.views).toLocaleString("en-US")
         : "N/A";
       const published = safeText(video?.ago || video?.published);
+      const thumbnail = video?.thumbnail || video?.image;
+
+      if (!thumbnail) {
+        console.warn("[YTS2] Skipping result without thumbnail:", url);
+        continue;
+      }
 
       const caption =
-        "🎵 *" + title + "*\n\n" +
         "👤 *ARTIST:* " + artist + "\n" +
         "📝 *TITLE:* " + title + "\n" +
         "⏱️ *DURATION:* " + duration + "\n" +
         "👀 *VIEWS:* " + views + "\n" +
-        "📅 *PUBLISHED:* " + published + "\n\n" +
-        "━━━━━━━━━━━━━━━━━━\n" +
-        "🔊 *AUDIO*\n.yts2 audio " + url + "\n\n" +
-        "📄 *DOCUMENT*\n.yts2 document " + url;
+        "📅 *PUBLISHED:* " + published;
 
-      const thumbnail = video?.thumbnail || video?.image;
-      try {
-        let sent;
-        if (thumbnail) {
-          try {
-            sent = await sendAndConfirm(sock, jid, {
-              image: { url: thumbnail },
-              caption
-            }, msg);
-          } catch (imageError) {
-            console.warn("[YTS2] Thumbnail send failed; trying text card:", imageError?.message || imageError);
-          }
-        }
-
-        // Text fallback is also used when thumbnail is absent or image delivery failed.
-        if (!sent) {
-          sent = await sendAndConfirm(sock, jid, { text: caption }, msg);
-        }
-        if (sent?.key?.id) sentCount++;
-      } catch (cardError) {
-        failedCount++;
-        console.error("[YTS2] Result card delivery failed:", cardError?.stack || cardError);
-      }
+      cards.push({
+        image: { url: thumbnail },
+        caption,
+        footer: "YouTube Search",
+        nativeFlow: [
+          { text: "AUDIO", id: ".yts2 audio " + url },
+          { text: "DOCUMENT", id: ".yts2 document " + url },
+          { text: "WATCH", url, useWebview: false }
+        ]
+      });
     }
 
-    if (sentCount === 0) {
-      return reply("❌ YouTube found results, but WhatsApp did not confirm delivery of any result cards. Check hosting logs for [YTS2].");
+    if (!cards.length) {
+      return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    const summary = "✅ WhatsApp confirmed " + sentCount + " of " + (sentCount + failedCount) +
-      " YouTube result cards. Use the AUDIO or DOCUMENT command shown under each card.";
-    return reply(summary);
+    // This is the documented @itsliaaa/baileys API; do not construct protobufs manually.
+    const sent = await sock.sendMessage(jid, {
+      text: "🎬 *YOUTUBE SEARCH RESULTS*\n🔎 Query: *" + query + "*",
+      footer: "Swipe left or right to browse",
+      cards
+    }, { quoted: msg });
+
+    if (!sent?.key?.id) {
+      console.error("[YTS2] Carousel send returned no message key.");
+      return reply("❌ WhatsApp did not confirm carousel delivery. Check hosting logs for [YTS2].");
+    }
+
+    return reply("✅ YouTube carousel sent: " + cards.length + " cards.");
   } catch (error) {
-    console.error("[YTS2 ERROR]", error?.stack || error);
-    return reply("❌ YouTube search failed. Please try again later.");
+    console.error("[YTS2] Liaa carousel error:", error?.stack || error);
+    return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
   }
 };
