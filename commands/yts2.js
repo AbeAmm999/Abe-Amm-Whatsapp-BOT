@@ -147,7 +147,7 @@ module.exports = async ctx => {
         };
       });
 
-      return proto.Message.InteractiveMessage.CarouselMessage.Card.create({
+      return proto.Message.InteractiveMessage.create({
         header: proto.Message.InteractiveMessage.Header.create({
           title: "",
           subtitle: "",
