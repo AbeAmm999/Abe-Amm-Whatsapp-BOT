@@ -102,8 +102,9 @@ module.exports = async ctx => {
     }
 
     // This is the documented @itsliaaa/baileys API; do not construct protobufs manually.
+    // Liaa Baileys checks "text" before "cards" in its message builder.
+    // Do not include a top-level text field here, or carousel construction is bypassed.
     const sent = await sock.sendMessage(jid, {
-      text: "🎬 *YOUTUBE SEARCH RESULTS*\n🔎 Query: *" + query + "*",
       footer: "Swipe left or right to browse",
       cards
     }, { quoted: msg });
