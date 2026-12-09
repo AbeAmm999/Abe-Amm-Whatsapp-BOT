@@ -138,14 +138,13 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // Use the carousel API implemented by the installed @itsliaaa/baileys package.
-    // This helper creates the interactive carousel, applies the package's expected
-    // CarouselCardType.UNKNOWN value, and wraps it in viewOnceMessage when viewOnce:true.
+    // Follow the @itsliaaa/baileys carousel example exactly.
+    // Do not wrap the interactive carousel in viewOnceMessage: this can prevent
+    // WhatsApp clients from rendering the carousel.
     const sent = await sock.sendMessage(jid, {
       text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
-      cards,
-      viewOnce: true
+      cards
     }, { quoted: msg });
 
     if (!sent?.key?.id) {
