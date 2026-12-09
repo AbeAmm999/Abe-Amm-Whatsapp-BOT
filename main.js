@@ -1002,7 +1002,7 @@ module.exports = async (dv, dw, dx = {}) => {
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
       const publishedAt = statusTimestampMs(timestamp);
-      if (!activationAt || !publishedAt || publishedAt < Math.ceil(activationAt / 1000) * 1000) {
+      if (!activationAt || !publishedAt || publishedAt < activationAt) {
         logger.info("[AUTO REACT STATUS] Skipped old/undated status " + statusId +
           " (publishedAt=" + (publishedAt || "unknown") + ", enabledAt=" + activationAt + ")");
         return;
