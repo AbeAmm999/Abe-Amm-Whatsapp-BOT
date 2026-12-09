@@ -104,6 +104,19 @@ for (const file of commandFiles) {
     logger.error(s.stack);
   }
 }
+
+// Register compact independent status-delay aliases without creating 70 files.
+const makeStatusDelayCommand = require("./lib/statusDelayCommand");
+for (const feature of ["autoviewstatus", "autosrstatus"]) {
+  for (const seconds of [10, 20, 30, 40, 50]) {
+    const command = feature + seconds + "s";
+    commands[command] = makeStatusDelayCommand(feature, seconds * 1000);
+  }
+  for (let minutes = 1; minutes <= 30; minutes++) {
+    const command = feature + minutes + "m";
+    commands[command] = makeStatusDelayCommand(feature, minutes * 60000);
+  }
+}
 // Sticker Reaction aliases all point to the single commands/react.js router.
 for (const alias of ["sr","sr1","sr2","sr3","sr4","sr5","sr6","sr7","sr8","sr9","sr10","usr","ssr","lsr","rsr","srm","asr","asr1","asr2","asr3","asr4","asr5","asr6","asr7","asr8","asr9","asr10","src","srcon","srcoff","srcdel","secdelall"]) {
   commands[alias] = commands.react;
