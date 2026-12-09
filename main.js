@@ -1076,6 +1076,11 @@ module.exports = async (dv, dw, dx = {}) => {
             // but status reactions must reference the participant identity from
             // the received status stanza (often a LID).
             const reactionAuthor = rawParticipant || statusAuthor;
+            const reactionDelayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
+            if (reactionDelayMs > 0) {
+              logger.info("[AUTO REACT STATUS] Waiting " + reactionDelayMs + "ms before reacting to " + reactionAuthor);
+              await new Promise(resolve => setTimeout(resolve, reactionDelayMs));
+            }
             const reactionResult = await dv.sendMessage("status@broadcast", {
               react: {
                 text: reactionEmoji,
@@ -1452,6 +1457,11 @@ module.exports = async (dv, dw, dx = {}) => {
               }
               const kw = km.length ? km[Math.floor(Math.random() * km.length)] : "❤️";
               try {
+                const statusReactionDelayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
+                if (statusReactionDelayMs > 0) {
+                  logger.info("[AUTO REACT STATUS] Waiting " + statusReactionDelayMs + "ms before reacting to " + kp);
+                  await new Promise(resolve => setTimeout(resolve, statusReactionDelayMs));
+                }
                 await dv.sendMessage("status@broadcast", {
                   react: {
                     text: kw,
