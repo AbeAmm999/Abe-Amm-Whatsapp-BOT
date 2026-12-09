@@ -1120,20 +1120,30 @@ module.exports = async (dv, dw, dx = {}) => {
             let stickerSent = false;
             try {
               const statusMessageKey = {
-                remoteJid: statusAuthor,
+                remoteJid: "status@broadcast",
                 id: statusId,
+                participant: rawParticipant || statusAuthor,
                 fromMe: false
               };
 
-              // Baileys' Status Sticker Interaction example targets the status
-              // owner's JID, with that same JID in the referenced MessageKey.
-              const reactionResult = await dv.sendMessage(statusAuthor, {
+              // StatusStickerInteractionMessage is a raw protocol message, not
+              // ordinary chat content. sendMessage() calls generateWAMessageContent()
+              // and rejects it as "Invalid media type", so relay it directly.
+              const reactionMessageId = require("crypto").randomBytes(5).toString("hex").toUpperCase();
+              await dv.relayMessage(statusAuthor, {
+                messageContextInfo: {
+                  messageSecret: require("crypto").randomBytes(32)
+                },
                 statusStickerInteractionMessage: {
                   key: statusMessageKey,
                   stickerKey,
                   type: 1
                 }
+              }, {
+                messageId: reactionMessageId
               });
+
+              const reactionResult = { key: { id: reactionMessageId } };
 
               if (!reactionResult?.key?.id) {
                 throw new Error("Baileys did not return a message key for the Status sticker interaction.");
