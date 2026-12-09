@@ -1101,8 +1101,8 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Send a native sticker interaction to the Status broadcast audience.
-      // The stickerKey is the media SHA-256 key from the separately saved sticker.
+      // Send a native sticker interaction directly to the Status owner's JID.
+      // The stickerKey is the original sticker's plaintext fileSha256 identifier.
       if (autoStickerReactEnabled) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
@@ -1120,21 +1120,19 @@ module.exports = async (dv, dw, dx = {}) => {
             let stickerSent = false;
             try {
               const statusMessageKey = {
-                remoteJid: "status@broadcast",
+                remoteJid: statusAuthor,
                 id: statusId,
-                participant: rawParticipant || statusAuthor,
                 fromMe: false
               };
 
-              const reactionResult = await dv.sendMessage("status@broadcast", {
+              // Baileys' Status Sticker Interaction example targets the status
+              // owner's JID, with that same JID in the referenced MessageKey.
+              const reactionResult = await dv.sendMessage(statusAuthor, {
                 statusStickerInteractionMessage: {
                   key: statusMessageKey,
                   stickerKey,
                   type: 1
-                },
-                raw: true
-              }, {
-                statusJidList: [statusAuthor]
+                }
               });
 
               if (!reactionResult?.key?.id) {
@@ -1142,7 +1140,7 @@ module.exports = async (dv, dw, dx = {}) => {
               }
 
               stickerSent = true;
-              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction submitted to " +
+              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction submitted to status owner " +
                 statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
                 ", statusId=" + statusId + ", resultId=" + reactionResult.key.id + ")");
             } catch (stickerReactError) {
