@@ -1142,12 +1142,6 @@ module.exports = async (dv, dw, dx = {}) => {
                 messageId: reactionMessageId
               });
 
-              const reactionResult = { key: { id: reactionMessageId } };
-
-              if (!reactionResult?.key?.id) {
-                throw new Error("Baileys did not return a message key for the Status sticker interaction.");
-              }
-
               stickerSent = true;
               logger.info("[AUTO STICKER REACT STATUS] Status interaction relay call completed for " +
                 statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
