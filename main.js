@@ -1,5 +1,6 @@
 const {
-  getContentType
+  getContentType,
+  generateMessageIDV2
 } = require("@whiskeysockets/baileys");
 const nlj = require("./functions/nlj");
 const path = require("path");
