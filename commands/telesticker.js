@@ -9,9 +9,7 @@ const {
   tmpdir
 } = require("os");
 const webp = require("node-webpmux");
-const config = require("../config");
-const defaults = require("../defaults");
-const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || config.telegramBotToken || defaults.telegramBotToken;
+const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const delay = a => new Promise(b => setTimeout(b, a));
 const fetchJson = c => {
   return new Promise((d, e) => {
