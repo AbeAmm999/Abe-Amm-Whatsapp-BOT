@@ -1091,13 +1091,14 @@ module.exports = async (dv, dw, dx = {}) => {
       }
 
       // Native WhatsApp Story Sticker Reaction (StatusStickerInteractionMessage).
-      // stickerKey is derived from the saved WebP SHA-256; this identifier mapping
-      // is experimental because the current Baileys fork exposes the proto but
-      // does not document custom .SSR sticker-key registration.
+      // Unlike emoji status reactions, sticker interactions are sent directly
+      // to the status owner's JID. The stickerKey is the Base64 SHA-256 of the
+      // saved WebP bytes (the same identity used by StickerMessage.fileSha256).
       if (config.autoStickerReactStatus) {
-        const stickerReactKey = statusId + ":" + (rawParticipant || statusAuthor);
+        const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
           rawStatusStickerReactIds.add(stickerReactKey);
+          let stickerSent = false;
           try {
             const availableStickers = stickerReaction.getStickers();
             if (!availableStickers.length) {
@@ -1107,38 +1108,54 @@ module.exports = async (dv, dw, dx = {}) => {
               const selected = stickerReaction.pickRandomStickers(
                 availableStickers, 1, "status:" + statusAuthor, stickerSettings
               );
-              if (!selected.length) throw new Error("No valid saved sticker could be selected.");
-              const reactionAuthor = rawParticipant || statusAuthor;
-              // CONTROL TEST: use the documented built-in key "heart" to
-              // isolate native status-reaction delivery from custom .SSR key mapping.
-              const stickerKey = "heart";
-              const reactionResult = await dv.sendMessage("status@broadcast", {
+              if (!selected.length || !Buffer.isBuffer(selected[0].buffer)) {
+                throw new Error("No valid saved sticker could be selected.");
+              }
+
+              const selectedSticker = selected[0];
+              const stickerKey = require("crypto")
+                .createHash("sha256")
+                .update(selectedSticker.buffer)
+                .digest("base64");
+
+              // StatusStickerInteractionMessage is a direct interaction with
+              // the status owner. Sending this through status@broadcast and
+              // statusJidList silently routes it like an ordinary status post.
+              const reactionResult = await dv.sendMessage(statusAuthor, {
                 statusStickerInteractionMessage: {
                   key: {
-                    remoteJid: "status@broadcast",
-                    id: statusId,
-                    participant: reactionAuthor,
-                    fromMe: false
+                    remoteJid: statusAuthor,
+                    id: statusId
                   },
                   stickerKey,
                   type: 1
                 },
                 raw: true
-              }, {
-                statusJidList: [reactionAuthor]
               });
+
+              if (!reactionResult?.key?.id) {
+                throw new Error("Baileys did not return a message key for the status sticker interaction.");
+              }
+
               stickerReaction.write(stickerReaction.FILE, stickerSettings);
-              logger.info("[AUTO STICKER REACT STATUS] Native status sticker interaction submitted for " +
-                reactionAuthor + " (statusId=" + statusId +
-                ", resultId=" + (reactionResult?.key?.id || "none") +
-                ", stickerKey=" + stickerKey + ")");
+              stickerSent = true;
+              logger.info("[AUTO STICKER REACT STATUS] Native status sticker interaction relayed to " +
+                statusAuthor + " (statusId=" + statusId +
+                ", resultId=" + reactionResult.key.id +
+                ", stickerHash=" + stickerKey.slice(0, 12) + "...)");
             }
-            const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
-            stickerExpiry.unref?.();
           } catch (stickerReactError) {
-            rawStatusStickerReactIds.delete(stickerReactKey);
             logger.warn("[AUTO STICKER REACT STATUS] Native status sticker interaction failed for " + statusAuthor +
               ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
+          }
+
+          // Only keep a status in the dedupe set after sendMessage succeeds.
+          // A missing sticker or relay error must remain retryable.
+          if (stickerSent) {
+            const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
+            stickerExpiry.unref?.();
+          } else {
+            rawStatusStickerReactIds.delete(stickerReactKey);
           }
         }
       }
