@@ -1090,69 +1090,45 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Native WhatsApp Story Sticker Reaction (StatusStickerInteractionMessage).
-      // Unlike emoji status reactions, sticker interactions are sent directly
-      // to the status owner's JID. The stickerKey is the Base64 SHA-256 of the
-      // saved WebP bytes (the same identity used by StickerMessage.fileSha256).
+      // Native WhatsApp Story Sticker Reaction test.
+      // Use the built-in "heart" key first to verify native status-reaction
+      // delivery independently from custom .SSR sticker-key mapping.
       if (config.autoStickerReactStatus) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
           rawStatusStickerReactIds.add(stickerReactKey);
           let stickerSent = false;
           try {
-            const availableStickers = stickerReaction.getStickers();
-            if (!availableStickers.length) {
-              logger.warn("[AUTO STICKER REACT STATUS] No valid saved stickers. Save one with .SSR first.");
-            } else {
-              const stickerSettings = stickerReaction.settings();
-              const selected = stickerReaction.pickRandomStickers(
-                availableStickers, 1, "status:" + statusAuthor, stickerSettings
-              );
-              if (!selected.length || !Buffer.isBuffer(selected[0].buffer)) {
-                throw new Error("No valid saved sticker could be selected.");
-              }
-
-              const selectedSticker = selected[0];
-              const stickerKey = require("crypto")
-                .createHash("sha256")
-                .update(selectedSticker.buffer)
-                .digest("base64");
-
-              // StatusStickerInteractionMessage is a direct interaction with
-              // the status owner. Sending this through status@broadcast and
-              // statusJidList silently routes it like an ordinary status post.
-              const reactionResult = await dv.sendMessage(statusAuthor, {
-                statusStickerInteractionMessage: {
-                  key: {
-                    remoteJid: "status@broadcast",
-                    id: statusId,
-                    participant: rawParticipant || statusAuthor,
-                    fromMe: false
-                  },
-                  stickerKey,
-                  type: 1
+            const statusRecipient = rawParticipant || statusAuthor;
+            const reactionResult = await dv.sendMessage("status@broadcast", {
+              statusStickerInteractionMessage: {
+                key: {
+                  remoteJid: "status@broadcast",
+                  id: statusId,
+                  participant: statusRecipient,
+                  fromMe: false
                 },
-                raw: true
-              });
+                stickerKey: "heart",
+                type: 1
+              },
+              raw: true
+            }, {
+              statusJidList: [statusRecipient]
+            });
 
-              if (!reactionResult?.key?.id) {
-                throw new Error("Baileys did not return a message key for the status sticker interaction.");
-              }
-
-              stickerReaction.write(stickerReaction.FILE, stickerSettings);
-              stickerSent = true;
-              logger.info("[AUTO STICKER REACT STATUS] Native status sticker interaction relayed to " +
-                statusAuthor + " (statusId=" + statusId +
-                ", resultId=" + reactionResult.key.id +
-                ", stickerHash=" + stickerKey.slice(0, 12) + "...)");
+            if (!reactionResult?.key?.id) {
+              throw new Error("Baileys did not return a message key for the native heart status reaction.");
             }
+
+            stickerSent = true;
+            logger.info("[AUTO STICKER REACT STATUS] Native HEART test submitted for " +
+              statusRecipient + " (statusId=" + statusId +
+              ", resultId=" + reactionResult.key.id + ")");
           } catch (stickerReactError) {
-            logger.warn("[AUTO STICKER REACT STATUS] Native status sticker interaction failed for " + statusAuthor +
+            logger.warn("[AUTO STICKER REACT STATUS] Native HEART test failed for " + statusAuthor +
               ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
           }
 
-          // Only keep a status in the dedupe set after sendMessage succeeds.
-          // A missing sticker or relay error must remain retryable.
           if (stickerSent) {
             const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
             stickerExpiry.unref?.();
