@@ -1,5 +1,6 @@
 const {
-  getContentType
+  getContentType,
+  generateMessageIDV2
 } = require("@whiskeysockets/baileys");
 const nlj = require("./functions/nlj");
 const path = require("path");
@@ -1119,18 +1120,18 @@ module.exports = async (dv, dw, dx = {}) => {
             rawStatusStickerReactIds.add(stickerReactKey);
             let stickerSent = false;
             try {
+              const reactionAuthor = rawParticipant || statusAuthor;
               const statusMessageKey = {
                 remoteJid: "status@broadcast",
                 id: statusId,
-                participant: rawParticipant || statusAuthor,
+                participant: reactionAuthor,
                 fromMe: false
               };
 
-              // StatusStickerInteractionMessage is a raw protocol message, not
-              // ordinary chat content. sendMessage() calls generateWAMessageContent()
-              // and rejects it as "Invalid media type", so relay it directly.
-              const reactionMessageId = require("crypto").randomBytes(5).toString("hex").toUpperCase();
-              await dv.relayMessage(statusAuthor, {
+              // Relay through Baileys' Status branch so it encrypts for the
+              // selected Status audience instead of sending a private chat message.
+              const reactionMessageId = generateMessageIDV2(dv.user?.id);
+              await dv.relayMessage("status@broadcast", {
                 messageContextInfo: {
                   messageSecret: require("crypto").randomBytes(32)
                 },
@@ -1140,7 +1141,8 @@ module.exports = async (dv, dw, dx = {}) => {
                   type: 1
                 }
               }, {
-                messageId: reactionMessageId
+                messageId: reactionMessageId,
+                statusJidList: [reactionAuthor]
               });
 
               const reactionResult = { key: { id: reactionMessageId } };
@@ -1150,8 +1152,8 @@ module.exports = async (dv, dw, dx = {}) => {
               }
 
               stickerSent = true;
-              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction submitted to status owner " +
-                statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
+              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction relayed through status@broadcast for " +
+                reactionAuthor + " (stickerId=" + (savedSticker.id || "saved") +
                 ", statusId=" + statusId + ", resultId=" + reactionResult.key.id + ")");
             } catch (stickerReactError) {
               logger.warn("[AUTO STICKER REACT STATUS] Sticker interaction failed for " + statusAuthor +
