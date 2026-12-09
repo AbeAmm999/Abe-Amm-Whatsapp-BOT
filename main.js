@@ -1068,6 +1068,12 @@ module.exports = async (dv, dw, dx = {}) => {
       const statusId = attrs.id || "";
       const statusFrom = attrs.from || "";
       const rawParticipant = attrs.participant || "";
+      // Reaction notification stanzas are not new Status posts. Ignore them
+      // before any auto-view or auto-reaction path to prevent reaction loops.
+      if (attrs.type === "reaction") {
+        logger.debug("[AUTO STICKER REACT STATUS] Ignored Status reaction notification stanza.");
+        return;
+      }
       logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
         ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
         ", type=" + (attrs.type || "unknown") + ")");
