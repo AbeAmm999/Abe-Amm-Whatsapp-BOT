@@ -138,12 +138,10 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // IMPORTANT: Liaa Baileys checks top-level "text" before "cards".
-    // Do not pass top-level text here; that bypasses carousel generation.
+    // Baileys first requires a valid initial message body.
+    // The top-level text avoids its generic media fallback; the later
+    // cards branch then replaces that initial body with the carousel.
     // Each card caption supplies its own visible body text.
-    // A top-level text body is required to avoid Baileys' generic
-    // media fallback before its later carousel-building branch.
-    // The cards branch then replaces the initial text message with the carousel.
     const sent = await sock.sendMessage(jid, {
       text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
