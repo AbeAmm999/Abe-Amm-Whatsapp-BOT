@@ -101,10 +101,10 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // This is the documented @itsliaaa/baileys API; do not construct protobufs manually.
-    // Liaa Baileys checks "text" before "cards" in its message builder.
-    // Do not include a top-level text field here, or carousel construction is bypassed.
+    // Match the documented @itsliaaa/baileys carousel payload.
+    // The top-level text is the carousel body; cards hold the individual media cards.
     const sent = await sock.sendMessage(jid, {
+      text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
       cards
     }, { quoted: msg });
