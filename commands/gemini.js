@@ -1,7 +1,6 @@
 const axios = require("axios");
-const GEMINI_API_KEY = "AIzaSyBlJb8FHMRsCcSHVLuT4-A11ga9VPlYUSA";
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
-  GEMINI_API_KEY;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 module.exports = async a => {
   const {
     sock: b,
@@ -13,6 +12,9 @@ module.exports = async a => {
   const g = f.join(" ").trim();
   if (!g) {
     return e("");
+  }
+  if (!GEMINI_API_KEY) {
+    return e("❌ Gemini is not configured. Set GEMINI_API_KEY in the server environment.");
   }
   let h = await b.sendMessage(d, {
     text: "\n🌟 Gemini Started\nStatus: Thinking 🧠\n"
@@ -30,7 +32,8 @@ module.exports = async a => {
       }]
     }, {
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY
       },
       timeout: 15000
     });
