@@ -24,9 +24,9 @@ const getVideoUrl = value => {
 module.exports = async ctx => {
   const { sock, jid, msg, reply, args = [] } = ctx || {};
   const input = (Array.isArray(args) ? args.join(" ") : String(args || "")).trim();
-  if (!input) return reply("🎬 *YouTube Search*\\n\\nUsage: *.yts2 <song / video name>*\\nDownload: *.yts2 audio <YouTube URL>*\\nAs document: *.yts2 document <YouTube URL>*");
+  if (!input) return reply("🎬 *YouTube Search*\n\nUsage: *.yts2 <song / video name>*\nDownload: *.yts2 audio <YouTube URL>*\nAs document: *.yts2 document <YouTube URL>*");
 
-  const actionMatch = input.match(/^(audio|document)\\s+(https?:\\/\\/\\S+)$/i);
+  const actionMatch = input.match(/^(audio|document)\s+(https?:\/\/\\S+)$/i);
   if (actionMatch) {
     const mode = actionMatch[1].toLowerCase();
     const url = getVideoUrl(actionMatch[2]);
@@ -53,15 +53,15 @@ module.exports = async ctx => {
       const published = safeText(video?.ago || video?.published);
       const thumbnail = video?.thumbnail || video?.image;
       const caption =
-        "🎵 *" + title + "*\\n\\n" +
-        "👤 *ARTIST:* " + artist + "\\n" +
-        "📝 *TITLE:* " + title + "\\n" +
-        "⏱️ *DURATION:* " + duration + "\\n" +
-        "👀 *VIEWS:* " + views + "\\n" +
-        "📅 *PUBLISHED:* " + published + "\\n\\n" +
-        "━━━━━━━━━━━━━━━━━━\\n" +
-        "🔊 *AUDIO*\\n.yts2 audio " + url + "\\n\\n" +
-        "📄 *DOCUMENT*\\n.yts2 document " + url;
+        "🎵 *" + title + "*\n\n" +
+        "👤 *ARTIST:* " + artist + "\n" +
+        "📝 *TITLE:* " + title + "\n" +
+        "⏱️ *DURATION:* " + duration + "\n" +
+        "👀 *VIEWS:* " + views + "\n" +
+        "📅 *PUBLISHED:* " + published + "\n\n" +
+        "━━━━━━━━━━━━━━━━━━\n" +
+        "🔊 *AUDIO*\n.yts2 audio " + url + "\n\n" +
+        "📄 *DOCUMENT*\n.yts2 document " + url;
       try {
         if (thumbnail) await sock.sendMessage(jid, { image: { url: thumbnail }, caption }, { quoted: msg });
         else await sock.sendMessage(jid, { text: caption }, { quoted: msg });
