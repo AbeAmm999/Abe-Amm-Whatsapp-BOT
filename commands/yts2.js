@@ -3,6 +3,11 @@
 // .yts2 — Uses @itsliaaa/baileys native cards carousel API.
 // Keep this command isolated; reuse the existing audio downloader.
 const yts = require("yt-search");
+const {
+  proto,
+  prepareWAMessageMedia,
+  generateWAMessageFromContent
+} = require("@whiskeysockets/baileys");
 const audioDownloader = require("../lib/audioDownloader");
 
 const MAX_CARDS = 6;
@@ -113,41 +118,123 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // Official Baileys carousel shape: top-level text + cards, without viewOnce.
-    // Native carousel must be wrapped by Baileys as a view-once interactive
-    // envelope. Keep URL-based card images so Baileys handles download/upload.
-    const sent = await sock.sendMessage(jid, {
-      text: "🎬 YouTube Search Results",
-      footer: "Swipe left or right to browse",
-      cards,
-      viewOnce: true
-    }, { quoted: msg });
+    // Build the native carousel explicitly. WhatsApp requires messageContextInfo
+    // INSIDE viewOnceMessage.message, not only on the outer message envelope.
+    const carouselCards = await Promise.all(cards.map(async card => {
+      const imageMessage = await prepareWAMessageMedia(
+        { image: card.image },
+        { upload: sock.waUploadToServer }
+      );
 
-    const wrappedMessage = sent?.message?.viewOnceMessage?.message;
-    const builtCards = wrappedMessage?.interactiveMessage?.carouselMessage?.cards;
-    if (!sent?.key?.id || !Array.isArray(builtCards) || builtCards.length !== cards.length) {
-      console.error("[YTS2] Wrapped carousel build failed:", {
-        outerMessageKeys: Object.keys(sent?.message || {}),
-        innerMessageKeys: Object.keys(wrappedMessage || {}),
-        builtCardCount: Array.isArray(builtCards) ? builtCards.length : 0,
-        expectedCardCount: cards.length
+      const buttons = card.nativeFlow.map(button => {
+        if (button.id) {
+          return {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+              display_text: button.text,
+              id: button.id
+            })
+          };
+        }
+        return {
+          name: "cta_url",
+          buttonParamsJson: JSON.stringify({
+            display_text: button.text,
+            url: button.url,
+            merchant_url: button.url,
+            webview_interaction: Boolean(button.useWebview)
+          })
+        };
       });
-      return reply("❌ Carousel envelope was not built correctly. Check hosting logs for [YTS2].");
-    }
 
-    console.log("[YTS2] Wrapped carousel built:", JSON.stringify({
-      outerMessageKeys: Object.keys(sent.message),
-      innerMessageKeys: Object.keys(wrappedMessage),
-      contextInfoKeys: Object.keys(wrappedMessage?.messageContextInfo || {}),
-      cardCount: builtCards.length,
-      carouselCardType: wrappedMessage.interactiveMessage.carouselMessage.carouselCardType,
-      firstCardHeader: Object.keys(builtCards[0]?.header || {}),
-      firstCardHasImage: Boolean(builtCards[0]?.header?.imageMessage),
-      firstCardButtonCount: builtCards[0]?.nativeFlowMessage?.buttons?.length || 0,
-      messageId: sent.key.id
+      return proto.Message.InteractiveMessage.CarouselMessage.Card.create({
+        header: proto.Message.InteractiveMessage.Header.create({
+          title: "",
+          subtitle: "",
+          hasMediaAttachment: true,
+          ...imageMessage
+        }),
+        body: proto.Message.InteractiveMessage.Body.create({
+          text: card.caption
+        }),
+        footer: proto.Message.InteractiveMessage.Footer.create({
+          text: card.footer
+        }),
+        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+          buttons,
+          messageParamsJson: ""
+        })
+      });
     }));
 
-    return reply("✅ YouTube carousel relay accepted: " + builtCards.length + " cards.");
+    const interactiveMessage = proto.Message.InteractiveMessage.create({
+      body: proto.Message.InteractiveMessage.Body.create({
+        text: "🎬 YouTube Search Results"
+      }),
+      footer: proto.Message.InteractiveMessage.Footer.create({
+        text: "Swipe left or right to browse"
+      }),
+      header: proto.Message.InteractiveMessage.Header.create({
+        hasMediaAttachment: false
+      }),
+      carouselMessage: proto.Message.InteractiveMessage.CarouselMessage.create({
+        cards: carouselCards,
+        carouselCardType: 0,
+        messageVersion: 1
+      })
+    });
+
+    const waMessage = generateWAMessageFromContent(jid, {
+      viewOnceMessage: proto.Message.FutureProofMessage.create({
+        message: proto.Message.create({
+          messageContextInfo: proto.MessageContextInfo.create({
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2
+          }),
+          interactiveMessage
+        })
+      })
+    }, {
+      quoted: msg,
+      userJid: sock.user?.id
+    });
+
+    const inner = waMessage?.message?.viewOnceMessage?.message;
+    const innerContext = inner?.messageContextInfo;
+    const innerCarousel = inner?.interactiveMessage?.carouselMessage;
+    if (
+      !waMessage?.key?.id ||
+      !innerContext?.deviceListMetadata ||
+      innerContext.deviceListMetadataVersion !== 2 ||
+      !Array.isArray(innerCarousel?.cards) ||
+      innerCarousel.cards.length !== cards.length
+    ) {
+      console.error("[YTS2] Native carousel envelope validation failed:", {
+        outerMessageKeys: Object.keys(waMessage?.message || {}),
+        innerMessageKeys: Object.keys(inner || {}),
+        innerContextKeys: Object.keys(innerContext || {}),
+        cardCount: innerCarousel?.cards?.length || 0
+      });
+      return reply("❌ Carousel protocol envelope validation failed. Check hosting logs for [YTS2].");
+    }
+
+    console.log("[YTS2] Native carousel envelope validated:", JSON.stringify({
+      outerMessageKeys: Object.keys(waMessage.message),
+      innerMessageKeys: Object.keys(inner),
+      innerContextKeys: Object.keys(innerContext),
+      deviceListMetadataVersion: innerContext.deviceListMetadataVersion,
+      cardCount: innerCarousel.cards.length,
+      firstCardHasImage: Boolean(innerCarousel.cards[0]?.header?.imageMessage),
+      firstCardButtonCount: innerCarousel.cards[0]?.nativeFlowMessage?.buttons?.length || 0,
+      messageId: waMessage.key.id
+    }));
+
+    await sock.relayMessage(jid, waMessage.message, {
+      messageId: waMessage.key.id
+    });
+
+    console.log("[YTS2] Native carousel relay call completed:", waMessage.key.id);
+    return reply("✅ YouTube carousel relay submitted: " + innerCarousel.cards.length + " cards.");
   } catch (error) {
     console.error("[YTS2] Liaa carousel error:", error?.stack || error);
     return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
