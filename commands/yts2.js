@@ -5,11 +5,6 @@
 const yts = require("yt-search");
 const axios = require("axios");
 const sharp = require("sharp");
-const {
-  generateWAMessageFromContent,
-  prepareWAMessageMedia,
-  proto
-} = require("@whiskeysockets/baileys");
 const audioDownloader = require("../lib/audioDownloader");
 
 const MAX_CARDS = 6;
@@ -143,81 +138,22 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // Build the carousel as an explicit WhatsApp protobuf message.
-    // The helper's shorthand path sets carouselCardType to UNKNOWN (0);
-    // WhatsApp's horizontal carousel type is HSCROLL_CARDS (1).
-    const carouselCards = await Promise.all(cards.map(async card => {
-      const media = await prepareWAMessageMedia(
-        { image: card.image },
-        { upload: sock.waUploadToServer }
-      );
+    // Use the carousel API implemented by the installed @itsliaaa/baileys package.
+    // This helper creates the interactive carousel, applies the package's expected
+    // CarouselCardType.UNKNOWN value, and wraps it in viewOnceMessage when viewOnce:true.
+    const sent = await sock.sendMessage(jid, {
+      text: "🎬 YouTube Search Results",
+      footer: "Swipe left or right to browse",
+      cards,
+      viewOnce: true
+    }, { quoted: msg });
 
-      const nativeButtons = card.nativeFlow.map(button => {
-        if (button.id) {
-          return {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-              display_text: button.text,
-              id: button.id
-            })
-          };
-        }
-        return {
-          name: "cta_url",
-          buttonParamsJson: JSON.stringify({
-            display_text: button.text,
-            url: button.url,
-            merchant_url: button.url,
-            webview_interaction: button.useWebview === true
-          })
-        };
-      });
-
-      return proto.Message.InteractiveMessage.create({
-        body: { text: card.caption },
-        footer: { text: card.footer || "YouTube Search" },
-        header: {
-          title: "",
-          subtitle: "",
-          hasMediaAttachment: true,
-          ...media
-        },
-        nativeFlowMessage: { buttons: nativeButtons }
-      });
-    }));
-
-    const outgoing = generateWAMessageFromContent(jid, {
-      viewOnceMessage: {
-        message: {
-          messageContextInfo: {
-            deviceListMetadata: {},
-            deviceListMetadataVersion: 2
-          },
-          interactiveMessage: proto.Message.InteractiveMessage.create({
-            body: { text: "🎬 YouTube Search Results" },
-            footer: { text: "Swipe left or right to browse" },
-            header: { title: "", hasMediaAttachment: false },
-            carouselMessage: {
-              cards: carouselCards,
-              carouselCardType: proto.Message.InteractiveMessage.CarouselMessage.CarouselCardType.HSCROLL_CARDS,
-              messageVersion: 1
-            }
-          })
-        }
-      }
-    }, {
-      userJid: sock.user.id,
-      quoted: msg
-    });
-
-    const sentCarousel = outgoing?.message?.viewOnceMessage?.message?.interactiveMessage?.carouselMessage?.cards;
-    if (!outgoing?.key?.id || !Array.isArray(sentCarousel) || sentCarousel.length !== cards.length) {
-      console.error("[YTS2] Wrapped carousel protobuf validation failed:", Object.keys(outgoing?.message || {}));
-      return reply("❌ Carousel could not be built. Check hosting logs for [YTS2].");
+    if (!sent?.key?.id) {
+      console.error("[YTS2] Baileys carousel send returned no message key.");
+      return reply("❌ WhatsApp did not confirm the carousel send. Check hosting logs for [YTS2].");
     }
 
-    await sock.relayMessage(jid, outgoing.message, { messageId: outgoing.key.id });
-    return reply("✅ YouTube carousel submitted to WhatsApp: " + cards.length + " cards.");
+    return reply("✅ YouTube carousel send accepted: " + cards.length + " cards.");
   } catch (error) {
     console.error("[YTS2] Liaa carousel error:", error?.stack || error);
     return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
