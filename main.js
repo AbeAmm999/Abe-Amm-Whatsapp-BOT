@@ -399,6 +399,13 @@ const canUseCommands = ({
 };
 const getPrefix = () => config.prefix || defaults.prefix || ".";
 const isGroup = cd => cd.endsWith("@g.us");
+const statusTimestampMs = value => {
+  if (value && typeof value.toNumber === "function") value = value.toNumber();
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 0;
+  return timestamp < 1e12 ? timestamp * 1000 : timestamp;
+};
+
 // Unwrap WhatsApp message containers before extracting command text. Keep the
 // original message object intact so Anti-ViewOnce and media handlers retain it.
 const normalizeIncomingMessage = (message, depth = 0) => {
@@ -991,6 +998,71 @@ module.exports = async (dv, dw, dx = {}) => {
     const rawStatusReadIds = new Set();
     const rawStatusReactIds = new Set();
     const rawStatusStickerReactIds = new Set();
+    const autoReactStatusViewedIds = new Set();
+    const markNewAutoReactStatusViewed = ({ statusId, author, timestamp }) => {
+      const activationAt = Number(config.autoReactStatusEnabledAt || 0);
+      const publishedAt = statusTimestampMs(timestamp);
+      if (!config.autoReactStatus || !activationAt || !publishedAt || publishedAt < activationAt) return;
+      const key = statusId + ":" + author;
+      if (autoReactStatusViewedIds.has(key)) return;
+      autoReactStatusViewedIds.add(key);
+      setImmediate(async () => {
+        try {
+          await dv.sendReceipt("status@broadcast", author, [statusId], "read");
+          logger.info("[AUTO REACT STATUS] New status marked as viewed for " + author + " (id=" + statusId + ")");
+        } catch (error) {
+          autoReactStatusViewedIds.delete(key);
+          logger.warn("[AUTO REACT STATUS] Failed to mark new status as viewed for " + author +
+            ": " + (error?.message || error));
+        }
+      });
+      const expiry = setTimeout(() => autoReactStatusViewedIds.delete(key), 30 * 60 * 1000);
+      expiry.unref?.();
+    };
+    const scheduledAutoReactStatusIds = new Set();
+    const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
+      const activationAt = Number(config.autoReactStatusEnabledAt || 0);
+      const publishedAt = statusTimestampMs(timestamp);
+      if (!activationAt || !publishedAt || publishedAt < activationAt) {
+        logger.info("[AUTO REACT STATUS] Skipped old/undated status " + statusId +
+          " (publishedAt=" + (publishedAt || "unknown") + ", enabledAt=" + activationAt + ")");
+        return;
+      }
+      const dedupeKey = statusId + ":" + author;
+      if (scheduledAutoReactStatusIds.has(dedupeKey)) return;
+      scheduledAutoReactStatusIds.add(dedupeKey);
+      const delayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
+      logger.info("[AUTO REACT STATUS] Scheduled new status " + statusId + " after " + delayMs + "ms");
+      const timer = setTimeout(async () => {
+        try {
+          if (!config.autoReactStatus ||
+              Number(config.autoReactStatusEnabledAt || 0) !== activationAt) {
+            logger.info("[AUTO REACT STATUS] Cancelled pending reaction because Auto React Status was turned off or reset.");
+            return;
+          }
+          await dv.sendMessage("status@broadcast", {
+            react: {
+              text: emoji,
+              key: {
+                remoteJid: "status@broadcast",
+                id: statusId,
+                participant,
+                fromMe: false
+              }
+            }
+          }, { statusJidList: [participant] });
+          logger.info("[AUTO REACT STATUS] New status reaction relay completed for " + author +
+            " (id=" + statusId + ")");
+        } catch (error) {
+          logger.warn("[AUTO REACT STATUS] New status reaction failed for " + author +
+            ": " + (error?.message || error));
+          scheduledAutoReactStatusIds.delete(dedupeKey);
+        }
+      }, delayMs);
+      timer.unref?.();
+      const expiry = setTimeout(() => scheduledAutoReactStatusIds.delete(dedupeKey), 30 * 60 * 1000);
+      expiry.unref?.();
+    };
     dv.ws.on("CB:status", ee(async statusNode => {
       const attrs = statusNode?.attrs || {};
       const statusId = attrs.id || "";
@@ -1049,6 +1121,7 @@ module.exports = async (dv, dw, dx = {}) => {
       // React directly from the raw status event too: newer Baileys versions
       // may ACK CB:status without emitting a matching messages.upsert.
       if (config.autoReactStatus) {
+        markNewAutoReactStatusViewed({ statusId, author: statusAuthor, timestamp: attrs.t });
         const reactKey = statusId + ":" + statusAuthor;
         if (!rawStatusReactIds.has(reactKey)) {
           rawStatusReactIds.add(reactKey);
@@ -1076,27 +1149,13 @@ module.exports = async (dv, dw, dx = {}) => {
             // but status reactions must reference the participant identity from
             // the received status stanza (often a LID).
             const reactionAuthor = rawParticipant || statusAuthor;
-            const reactionDelayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
-            if (reactionDelayMs > 0) {
-              logger.info("[AUTO REACT STATUS] Waiting " + reactionDelayMs + "ms before reacting to " + reactionAuthor);
-              await new Promise(resolve => setTimeout(resolve, reactionDelayMs));
-            }
-            const reactionResult = await dv.sendMessage("status@broadcast", {
-              react: {
-                text: reactionEmoji,
-                key: {
-                  remoteJid: "status@broadcast",
-                  id: statusId,
-                  participant: reactionAuthor,
-                  fromMe: false
-                }
-              }
-            }, {
-              statusJidList: [reactionAuthor]
+            scheduleAutoReactStatus({
+              statusId,
+              author: statusAuthor,
+              participant: reactionAuthor,
+              emoji: reactionEmoji,
+              timestamp: attrs.t
             });
-            logger.info("[AUTO REACT STATUS] Raw status reaction relay completed for " + reactionAuthor +
-              " with " + reactionEmoji + " (id=" + statusId +
-              ", resultId=" + (reactionResult?.key?.id || "none") + ")");
             const reactExpiry = setTimeout(() => rawStatusReactIds.delete(reactKey), 30 * 60 * 1000);
             reactExpiry.unref?.();
           } catch (reactError) {
@@ -1407,6 +1466,13 @@ module.exports = async (dv, dw, dx = {}) => {
             }
             const kq = config.autoViewStatus ?? config.status?.view ?? false;
             const kr = config.autoReactStatus ?? config.status?.like ?? false;
+            if (kr) {
+              markNewAutoReactStatusViewed({
+                statusId: kn.id,
+                author: ko,
+                timestamp: it.messageTimestamp
+              });
+            }
             if (!kq && !kr) {
               // Status caching is independent of auto-view and auto-react.
               setImmediate(() => saveMessage(it, ko, "status@broadcast", true).catch(error => {
@@ -1456,29 +1522,13 @@ module.exports = async (dv, dw, dx = {}) => {
                 }
               }
               const kw = km.length ? km[Math.floor(Math.random() * km.length)] : "❤️";
-              try {
-                const statusReactionDelayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
-                if (statusReactionDelayMs > 0) {
-                  logger.info("[AUTO REACT STATUS] Waiting " + statusReactionDelayMs + "ms before reacting to " + kp);
-                  await new Promise(resolve => setTimeout(resolve, statusReactionDelayMs));
-                }
-                await dv.sendMessage("status@broadcast", {
-                  react: {
-                    text: kw,
-                    key: {
-                      remoteJid: "status@broadcast",
-                      id: kn.id,
-                      participant: ko,
-                      fromMe: false
-                    }
-                  }
-                }, {
-                  statusJidList: [ko]
-                });
-                logger.info("Reacted " + kp + " with " + kw);
-              } catch (ky) {
-                logger.error("Status react fail for " + kp + ": " + ky.message);
-              }
+              scheduleAutoReactStatus({
+                statusId: kn.id,
+                author: kp,
+                participant: ko,
+                emoji: kw,
+                timestamp: it.messageTimestamp
+              });
             }
 
             setImmediate(() => handleAutoSaveStatus(dv, it, ko).catch(() => {}));

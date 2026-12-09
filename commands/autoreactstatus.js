@@ -23,6 +23,7 @@ module.exports = async a => {
       "\n\n*Commands:*\n.autoreactstatus on/off\n.autoreactstatus10s, 20s, 30s, 40s, 50s\n.autoreactstatus1m to .autoreactstatus30m\n💡 Change emojis with *.statusemoji*");
   }
   config.autoReactStatus = e === "on";
+  config.autoReactStatusEnabledAt = config.autoReactStatus ? Date.now() : 0;
   if (config.status && typeof config.status === "object") config.status.like = config.autoReactStatus;
   const f = (config.statusEmojis || defaults.statusEmojis).join(" ");
   await b("😀 *AUTO REACT STATUS*\n❌ Usage: *.autoreactstatus on/off*\n📍 *Current:* " + (config.autoReactStatus ?
