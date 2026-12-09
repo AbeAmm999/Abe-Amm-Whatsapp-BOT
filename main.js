@@ -83,6 +83,7 @@ const {
 } = require("./commands/antigroupmention");
 const autoChannelReact = require("./lib/mychannelreact");
 const stickerReaction = require("./lib/stickerReaction");
+const statusStickerStore = require("./lib/statusStickerStore");
 const {
   enforce: antiTagAdminEnforce
 } = require("./commands/antitagadmin");
@@ -998,8 +999,18 @@ module.exports = async (dv, dw, dx = {}) => {
         ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
         ", type=" + (attrs.type || "unknown") + ")");
 
-      if ((!config.autoViewStatus && !config.autoReactStatus && !config.autoStickerReactStatus) || !statusId) {
+      const stickerSettings = statusStickerStore.getSettings();
+      const savedStatusStickers = stickerSettings.enabled
+        ? statusStickerStore.getSavedStickers()
+        : [];
+      const autoStickerReactEnabled = stickerSettings.enabled && savedStatusStickers.length > 0;
+
+      if ((!config.autoViewStatus && !config.autoReactStatus && !autoStickerReactEnabled) || !statusId) {
         return;
+      }
+
+      if (stickerSettings.enabled && savedStatusStickers.length === 0) {
+        logger.warn("[AUTO STICKER REACT STATUS] Enabled, but no saved stickers are available.");
       }
 
       // Contact statuses use from="status@broadcast" with the author's JID
@@ -1090,49 +1101,61 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Native WhatsApp Status sticker interaction diagnostic.
-      // The interaction must reference the ORIGINAL Status message key.
-      // Route to the status owner, but keep remoteJid=status@broadcast and
-      // participant=the original author identity, matching a Status message key.
-      if (config.autoStickerReactStatus) {
+      // Send a native sticker interaction to the Status broadcast audience.
+      // The stickerKey is the media SHA-256 key from the separately saved sticker.
+      if (autoStickerReactEnabled) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
-          rawStatusStickerReactIds.add(stickerReactKey);
-          let stickerSent = false;
-          try {
-            const statusMessageKey = {
-              remoteJid: "status@broadcast",
-              id: statusId,
-              participant: rawParticipant || statusAuthor,
-              fromMe: false
-            };
-            const reactionResult = await dv.sendMessage(statusAuthor, {
-              statusStickerInteractionMessage: {
-                key: statusMessageKey,
-                stickerKey: "heart",
-                type: 1
-              },
-              raw: true
-            });
+          const stickerIndex = Array.from(statusId).reduce(
+            (sum, char) => sum + char.charCodeAt(0),
+            0
+          ) % savedStatusStickers.length;
+          const savedSticker = savedStatusStickers[stickerIndex];
+          const stickerKey = statusStickerStore.getStickerKey(savedSticker);
 
-            if (!reactionResult?.key?.id) {
-              throw new Error("Baileys did not return a message key for the native Status sticker interaction.");
+          if (!stickerKey) {
+            logger.warn("[AUTO STICKER REACT STATUS] Saved sticker has no valid sticker hash; skipped.");
+          } else {
+            rawStatusStickerReactIds.add(stickerReactKey);
+            let stickerSent = false;
+            try {
+              const statusMessageKey = {
+                remoteJid: "status@broadcast",
+                id: statusId,
+                participant: rawParticipant || statusAuthor,
+                fromMe: false
+              };
+
+              const reactionResult = await dv.sendMessage("status@broadcast", {
+                statusStickerInteractionMessage: {
+                  key: statusMessageKey,
+                  stickerKey,
+                  type: 1
+                },
+                raw: true
+              }, {
+                statusJidList: [statusAuthor]
+              });
+
+              if (!reactionResult?.key?.id) {
+                throw new Error("Baileys did not return a message key for the Status sticker interaction.");
+              }
+
+              stickerSent = true;
+              logger.info("[AUTO STICKER REACT STATUS] Sticker interaction submitted to " +
+                statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
+                ", statusId=" + statusId + ", resultId=" + reactionResult.key.id + ")");
+            } catch (stickerReactError) {
+              logger.warn("[AUTO STICKER REACT STATUS] Sticker interaction failed for " + statusAuthor +
+                ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
             }
 
-            stickerSent = true;
-            logger.info("[AUTO STICKER REACT STATUS] HEART interaction submitted with full Status key to " +
-              statusAuthor + " (statusId=" + statusId +
-              ", resultId=" + reactionResult.key.id + ")");
-          } catch (stickerReactError) {
-            logger.warn("[AUTO STICKER REACT STATUS] HEART interaction failed for " + statusAuthor +
-              ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
-          }
-
-          if (stickerSent) {
-            const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
-            stickerExpiry.unref?.();
-          } else {
-            rawStatusStickerReactIds.delete(stickerReactKey);
+            if (stickerSent) {
+              const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
+              stickerExpiry.unref?.();
+            } else {
+              rawStatusStickerReactIds.delete(stickerReactKey);
+            }
           }
         }
       }
