@@ -1192,24 +1192,41 @@ module.exports = async (dv, dw, dx = {}) => {
                 fromMe: false
               };
 
-              const reactionMessageId = generateMessageIDV2(dv.user?.id);
-              await dv.relayMessage(statusAuthor, {
-                messageContextInfo: {
-                  messageSecret: require("crypto").randomBytes(32)
-                },
-                statusStickerInteractionMessage: {
-                  key: statusMessageKey,
-                  stickerKey,
-                  type: 1
+              const stickerDelayMs = Math.max(0, Number(stickerSettings.delayMs || 0));
+              logger.info("[AUTO STICKER REACT STATUS] Scheduled sticker interaction after " + stickerDelayMs + "ms.");
+              const stickerTimer = setTimeout(async () => {
+                try {
+                  const currentSettings = statusStickerStore.getSettings();
+                  if (!currentSettings.enabled) {
+                    rawStatusStickerReactIds.delete(stickerReactKey);
+                    return;
+                  }
+                  const reactionMessageId = generateMessageIDV2(dv.user?.id);
+                  await dv.relayMessage(statusAuthor, {
+                    messageContextInfo: {
+                      messageSecret: require("crypto").randomBytes(32)
+                    },
+                    statusStickerInteractionMessage: {
+                      key: statusMessageKey,
+                      stickerKey,
+                      type: 1
+                    }
+                  }, {
+                    messageId: reactionMessageId
+                  });
+                  stickerSent = true;
+                  logger.info("[AUTO STICKER REACT STATUS] Status interaction relay call completed for " +
+                    statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
+                    ", statusId=" + statusId + ", messageId=" + reactionMessageId + ")");
+                  const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
+                  stickerExpiry.unref?.();
+                } catch (stickerReactError) {
+                  rawStatusStickerReactIds.delete(stickerReactKey);
+                  logger.warn("[AUTO STICKER REACT STATUS] Sticker interaction failed for " + statusAuthor +
+                    ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
                 }
-              }, {
-                messageId: reactionMessageId
-              });
-
-              stickerSent = true;
-              logger.info("[AUTO STICKER REACT STATUS] Status interaction relay call completed for " +
-                statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
-                ", statusId=" + statusId + ", messageId=" + reactionMessageId + ")");
+              }, stickerDelayMs);
+              stickerTimer.unref?.();
             } catch (stickerReactError) {
               logger.warn("[AUTO STICKER REACT STATUS] Sticker interaction failed for " + statusAuthor +
                 ": " + (stickerReactError?.stack || stickerReactError?.message || stickerReactError));
@@ -1234,18 +1251,26 @@ module.exports = async (dv, dw, dx = {}) => {
         return;
       }
       rawStatusReadIds.add(dedupeKey);
-      try {
-        // This is separate from Baileys' stanza ACK: type=read records the view.
-        await dv.sendReceipt("status@broadcast", statusAuthor, [statusId], "read");
-        logger.info("[AUTO VIEW STATUS] Raw status read receipt sent for " + statusAuthor +
-          " (id=" + statusId + ")");
-        const expiry = setTimeout(() => rawStatusReadIds.delete(dedupeKey), 30 * 60 * 1000);
-        expiry.unref?.();
-      } catch (receiptError) {
-        rawStatusReadIds.delete(dedupeKey);
-        logger.warn("[AUTO VIEW STATUS] Raw status read receipt failed for " + statusAuthor +
-          ": " + (receiptError?.message || receiptError));
-      }
+      const viewDelayMs = Math.max(0, Number(config.autoViewStatusDelayMs ?? defaults.autoViewStatusDelayMs ?? 0));
+      const viewTimer = setTimeout(async () => {
+        try {
+          if (!config.autoViewStatus) {
+            rawStatusReadIds.delete(dedupeKey);
+            return;
+          }
+          // This is separate from Baileys' stanza ACK: type=read records the view.
+          await dv.sendReceipt("status@broadcast", statusAuthor, [statusId], "read");
+          logger.info("[AUTO VIEW STATUS] Raw status read receipt sent for " + statusAuthor +
+            " (id=" + statusId + ", delay=" + viewDelayMs + "ms)");
+          const expiry = setTimeout(() => rawStatusReadIds.delete(dedupeKey), 30 * 60 * 1000);
+          expiry.unref?.();
+        } catch (receiptError) {
+          rawStatusReadIds.delete(dedupeKey);
+          logger.warn("[AUTO VIEW STATUS] Raw status read receipt failed for " + statusAuthor +
+            ": " + (receiptError?.message || receiptError));
+        }
+      }, viewDelayMs);
+      viewTimer.unref?.();
     }));
     logger.info("[AUTO VIEW STATUS] Raw CB:status listener attached.");
   } else if (!dv.ws || typeof dv.ws.on !== "function") {
@@ -1480,8 +1505,9 @@ module.exports = async (dv, dw, dx = {}) => {
               }));
               continue;
             }
-            await new Promise(ks => setTimeout(ks, 30 + Math.random() * 50));
-            if (kq) {
+            const viewDelayMs = kq ? Math.max(0, Number(config.autoViewStatusDelayMs ?? defaults.autoViewStatusDelayMs ?? 0)) : 0;
+            await new Promise(ks => setTimeout(ks, viewDelayMs + 30 + Math.random() * 50));
+            if (kq && (config.autoViewStatus ?? config.status?.view ?? false)) {
               logger.info("[AUTO VIEW STATUS] Processing " + kp + " (addressingMode=" + (kn.addressingMode || "unknown") + ", participant=" + (kn.participant || "none") + ", participantAlt=" + (statusParticipantAlt || "none") + ")");
               try {
                 // readMessages() follows the account's read-receipts privacy setting
