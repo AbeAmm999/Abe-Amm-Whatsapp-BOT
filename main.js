@@ -1076,6 +1076,11 @@ module.exports = async (dv, dw, dx = {}) => {
             // but status reactions must reference the participant identity from
             // the received status stanza (often a LID).
             const reactionAuthor = rawParticipant || statusAuthor;
+            const reactionDelayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
+            if (reactionDelayMs > 0) {
+              logger.info("[AUTO REACT STATUS] Waiting " + reactionDelayMs + "ms before reacting to " + reactionAuthor);
+              await new Promise(resolve => setTimeout(resolve, reactionDelayMs));
+            }
             const reactionResult = await dv.sendMessage("status@broadcast", {
               react: {
                 text: reactionEmoji,
