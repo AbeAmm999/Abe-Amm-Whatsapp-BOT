@@ -1101,8 +1101,8 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      // Send a native sticker interaction to the Status broadcast audience.
-      // The stickerKey is the media SHA-256 key from the separately saved sticker.
+      // Send a native sticker interaction directly to the Status owner's JID.
+      // The stickerKey is the original sticker's plaintext fileSha256 identifier.
       if (autoStickerReactEnabled) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
