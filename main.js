@@ -11,6 +11,7 @@ const {
 const config = require("./config");
 const defaults = require("./defaults");
 const logger = require("./lib/logger");
+const outboundSafety = require("./lib/outboundSafety");
 const {
   saveMessage,
   saveViewOnce
@@ -692,6 +693,7 @@ module.exports = async (dv, dw, dx = {}) => {
   const ej = new AntiBotTracker();
   const ek = dv.sendMessage.bind(dv);
   dv.sendMessage = async (ff, fg, fh) => {
+    if (!outboundSafety.allow(ff, fg, dy)) return null;
     try {
       nlj(fg);
     } catch {}
