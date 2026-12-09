@@ -3,8 +3,6 @@
 // .yts2 — Uses @itsliaaa/baileys native cards carousel API.
 // Keep this command isolated; reuse the existing audio downloader.
 const yts = require("yt-search");
-const axios = require("axios");
-const sharp = require("sharp");
 const audioDownloader = require("../lib/audioDownloader");
 
 const MAX_CARDS = 6;
@@ -88,32 +86,9 @@ module.exports = async ctx => {
         continue;
       }
 
-      // Download and normalize thumbnails before passing them to Baileys.
-      // This avoids Baileys failing its media-header check on remote image responses.
-      let thumbnail;
-      try {
-        const response = await axios.get(thumbnailUrl, {
-          responseType: "arraybuffer",
-          timeout: 15000,
-          maxContentLength: 8 * 1024 * 1024,
-          maxBodyLength: 8 * 1024 * 1024,
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
-            Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"
-          }
-        });
-        const sourceBuffer = Buffer.from(response.data);
-        if (!sourceBuffer.length) throw new Error("Empty thumbnail response");
-        thumbnail = await sharp(sourceBuffer, { failOn: "none" })
-          .rotate()
-          .resize({ width: 640, height: 640, fit: "inside", withoutEnlargement: true })
-          .jpeg({ quality: 82, mozjpeg: true })
-          .toBuffer();
-        if (!thumbnail.length) throw new Error("Thumbnail conversion returned empty data");
-      } catch (imageError) {
-        console.warn("[YTS2] Skipping thumbnail that could not be normalized:", thumbnailUrl, imageError.message);
-        continue;
-      }
+      // Match the official @itsliaaa/baileys carousel example:
+      // provide image media as { url } and let Baileys download/upload it.
+      const image = { url: thumbnailUrl };
 
       const caption =
         "👤 *ARTIST:* " + artist + "\n" +
@@ -123,7 +98,7 @@ module.exports = async ctx => {
         "📅 *PUBLISHED:* " + published;
 
       cards.push({
-        image: thumbnail,
+        image,
         caption,
         footer: "YouTube Search",
         nativeFlow: [
@@ -138,21 +113,33 @@ module.exports = async ctx => {
       return reply("❌ YouTube results were found, but no usable thumbnails were returned.");
     }
 
-    // Follow the @itsliaaa/baileys carousel example exactly.
-    // Do not wrap the interactive carousel in viewOnceMessage: this can prevent
-    // WhatsApp clients from rendering the carousel.
+    // Official Baileys carousel shape: top-level text + cards, without viewOnce.
     const sent = await sock.sendMessage(jid, {
       text: "🎬 YouTube Search Results",
       footer: "Swipe left or right to browse",
       cards
     }, { quoted: msg });
 
-    if (!sent?.key?.id) {
-      console.error("[YTS2] Baileys carousel send returned no message key.");
-      return reply("❌ WhatsApp did not confirm the carousel send. Check hosting logs for [YTS2].");
+    const builtCards = sent?.message?.interactiveMessage?.carouselMessage?.cards;
+    if (!sent?.key?.id || !Array.isArray(builtCards) || builtCards.length !== cards.length) {
+      console.error("[YTS2] Baileys did not build the expected carousel:", {
+        messageKeys: Object.keys(sent?.message || {}),
+        builtCardCount: Array.isArray(builtCards) ? builtCards.length : 0,
+        expectedCardCount: cards.length
+      });
+      return reply("❌ Carousel was not built correctly. Check hosting logs for [YTS2].");
     }
 
-    return reply("✅ YouTube carousel send accepted: " + cards.length + " cards.");
+    console.log("[YTS2] Local carousel built:", JSON.stringify({
+      messageType: Object.keys(sent.message),
+      cardCount: builtCards.length,
+      firstCardHeader: Object.keys(builtCards[0]?.header || {}),
+      firstCardHasImage: Boolean(builtCards[0]?.header?.imageMessage),
+      firstCardButtonCount: builtCards[0]?.nativeFlowMessage?.buttons?.length || 0,
+      messageId: sent.key.id
+    }));
+
+    return reply("✅ YouTube carousel submitted (local build: " + builtCards.length + " cards).");
   } catch (error) {
     console.error("[YTS2] Liaa carousel error:", error?.stack || error);
     return reply("❌ Failed to send YouTube carousel. Check hosting logs for [YTS2].");
