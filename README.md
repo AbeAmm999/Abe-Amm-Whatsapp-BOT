@@ -1,6 +1,6 @@
 # ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿ WHATSAPP BOT
 
-![ABE AMM WhatsApp Bot](assets / backup / Abe Amm ¹ .png)
+![ABE AMM WhatsApp Bot by Mr.adminblue]!
 
 A WhatsApp multi-device bot project based on the supplied VANGUARD MD source archive.
 
