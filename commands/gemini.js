@@ -86,7 +86,11 @@ module.exports = async context => {
         console.error("[Gemini Reply Error]", sendError.message);
       });
     } else {
-      await reply(userMessage).catch?.(() => {});
+      try {
+        await reply(userMessage);
+      } catch (sendError) {
+        console.error("[Gemini Reply Error]", sendError.message);
+      }
     }
   }
 };
