@@ -1075,9 +1075,11 @@ module.exports = async (dv, dw, dx = {}) => {
         logger.debug("[AUTO STICKER REACT STATUS] Ignored Status reaction notification stanza.");
         return;
       }
-      logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
-        ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
-        ", type=" + (attrs.type || "unknown") + ")");
+      if (config.autoViewStatus) {
+        logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
+          ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
+          ", type=" + (attrs.type || "unknown") + ")");
+      }
 
       const stickerSettings = statusStickerStore.getSettings();
       const savedStatusStickers = stickerSettings.enabled
@@ -1284,7 +1286,7 @@ module.exports = async (dv, dw, dx = {}) => {
     for (const it of iq) {
       try {
         const incomingRemoteJid = it.key?.remoteJid;
-        if (incomingRemoteJid === "status@broadcast") {
+        if (incomingRemoteJid === "status@broadcast" && config.autoViewStatus) {
           logger.info("[AUTO VIEW STATUS] Event received (upsertType=" + ir +
             ", id=" + (it.key?.id || "none") +
             ", participant=" + (it.key?.participant || "none") +
@@ -1296,7 +1298,7 @@ module.exports = async (dv, dw, dx = {}) => {
           continue;
         }
         if (!it.message) {
-          if (incomingRemoteJid === "status@broadcast") {
+          if (incomingRemoteJid === "status@broadcast" && config.autoViewStatus) {
             logger.warn("[AUTO VIEW STATUS] Status event has no message payload; skipped by message handler.");
           }
           continue;
