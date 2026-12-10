@@ -17,8 +17,11 @@ module.exports = async a => {
       "\n⏱️ *Delay:* " + delayLabel +
       "\n\n.autoviewstatus on/off\n.autoviewstatus10s–50s\n.autoviewstatus1m–30m");
   }
+  // Set the primary switch explicitly; OFF must never fall back to a legacy status.view value.
   config.autoViewStatus = e === "on";
-  if (config.status && typeof config.status === "object") config.status.view = config.autoViewStatus;
+  if (config.status && typeof config.status === "object") {
+    config.status.view = e === "on";
+  }
   await b("👁️ *AUTO VIEW STATUS*\n📍 *Current:* " + (config.autoViewStatus ?? defaults.autoViewStatus ?
       "✅ *ON* — Bot will automatically view all statuses\n" : "❌ *OFF* — Statuses will not be auto-viewed\n") +
     "");
