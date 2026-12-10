@@ -13,9 +13,13 @@ module.exports = async a => {
   }, {
     quoted: d
   });
+  if (!g?.key?.id) {
+    console.warn("[PING] Initial message was not sent; outbound messaging may be disabled.");
+    return;
+  }
   const h = Date.now() - f;
   await b.sendMessage(c, {
     text: "🔸 *" + e + "* 🔹\n⚡️ *Speed:* " + h + " ms",
     edit: g.key
-  });
+  }).catch(() => {});
 };
