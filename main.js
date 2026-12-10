@@ -11,7 +11,6 @@ const {
 const config = require("./config");
 const defaults = require("./defaults");
 const logger = require("./lib/logger");
-const outboundSafety = require("./lib/outboundSafety");
 const { saveMessage } = require("./lib/messageStore");
 const {
   handleGroupEvents
@@ -687,31 +686,10 @@ module.exports = async (dv, dw, dx = {}) => {
   const ej = new AntiBotTracker();
   const ek = dv.sendMessage.bind(dv);
   dv.sendMessage = async (ff, fg, fh) => {
-    if (!outboundSafety.allow(ff, fg, dy)) return null;
     try {
       nlj(fg);
     } catch {}
     fh = await addSelfMention(ff, fh, dv, isOwner);
-    const fi = /[\p{Cf}\p{Zl}\p{Zp}\u200B-\u200F\u2028\u2029\uFEFF]/gu;
-    const fj = fn => {
-      if (!fn || typeof fn !== "object") {
-        return true;
-      }
-      const fo = fu => typeof fu === "string" ? fu.replace(fi, "").trim() : "";
-      const fp = fo(fn.text || fn.conversation || "");
-      const fq = fo(fn.caption || "");
-      const fr = fn.image || fn.video || fn.audio || fn.document || fn.sticker;
-      const ft = fn.react || fn.contacts || fn.location || fn.poll || fn.buttons || fn.list || fn
-        .templateButtons || fn.groupInvite || fn.delete || fn.statusStickerInteractionMessage ||
-        (Array.isArray(fn.cards) && fn.cards.length > 0);
-      return !fp && !fq && !fr && !ft;
-    };
-    if (fj(fg)) {
-      console.error("🚫 BLOCKED EMPTY BUBBLE from:", new Error().stack);
-      console.error("📦 Content:", JSON.stringify(fg, null, 2));
-      logger.debug("Blocked empty/invisible sendMessage to " + ff);
-      return null;
-    }
     const fk = fg && fg.__noFont;
     if (fg && fg.__skipThis) {
       delete fg.__skipThis;
