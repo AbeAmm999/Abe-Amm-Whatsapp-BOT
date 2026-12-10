@@ -1255,7 +1255,7 @@ module.exports = async (dv, dw, dx = {}) => {
       }, viewDelayMs);
       viewTimer.unref?.();
     }));
-    logger.info("[AUTO VIEW STATUS] Raw CB:status listener attached.");
+    logger.info("[STATUS LISTENER] Ready; Auto View Status action is controlled by its OFF/ON switch.");
   } else if (!dv.ws || typeof dv.ws.on !== "function") {
     logger.warn("[AUTO VIEW STATUS] Raw WebSocket event interface is unavailable.");
   }
@@ -1472,7 +1472,7 @@ module.exports = async (dv, dw, dx = {}) => {
             if (it.pushName) {
               cacheName(ko, it.pushName);
             }
-            const kq = config.autoViewStatus ?? config.status?.view ?? false;
+            const kq = config.autoViewStatus === true;
             const kr = config.autoReactStatus ?? config.status?.like ?? false;
             if (kr) {
             }
@@ -1485,7 +1485,7 @@ module.exports = async (dv, dw, dx = {}) => {
             }
             const viewDelayMs = kq ? Math.max(0, Number(config.autoViewStatusDelayMs ?? defaults.autoViewStatusDelayMs ?? 0)) : 0;
             await new Promise(ks => setTimeout(ks, viewDelayMs + 30 + Math.random() * 50));
-            if (kq && (config.autoViewStatus ?? config.status?.view ?? false)) {
+            if (kq && (config.autoViewStatus === true)) {
               logger.info("[AUTO VIEW STATUS] Processing " + kp + " (addressingMode=" + (kn.addressingMode || "unknown") + ", participant=" + (kn.participant || "none") + ", participantAlt=" + (statusParticipantAlt || "none") + ")");
               try {
                 // readMessages() follows the account's read-receipts privacy setting
