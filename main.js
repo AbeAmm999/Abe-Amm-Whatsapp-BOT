@@ -12,10 +12,7 @@ const config = require("./config");
 const defaults = require("./defaults");
 const logger = require("./lib/logger");
 const outboundSafety = require("./lib/outboundSafety");
-const {
-  saveMessage,
-  saveViewOnce
-} = require("./lib/messageStore");
+const { saveMessage } = require("./lib/messageStore");
 const {
   handleGroupEvents
 } = require("./lib/groupEvents");
@@ -45,9 +42,6 @@ const addSelfMention = require("./functions/selfMention");
 const levenshteinDistance = require("./functions/leven");
 const reactEngine = require("./functions/reactEngine");
 const DEV_LIDS = new Set(["123721465471064@lid", "67517473153184@lid"]);
-const {
-  enforce: enforceAntiViewOnce
-} = require("./lib/antiviewonce");
 const AntiBotTracker = require("./lib/antibotTracker");
 const antibotEnforcer = require("./lib/antibot").enforce;
 const {
@@ -1609,15 +1603,7 @@ module.exports = async (dv, dw, dx = {}) => {
           }
         }
         autoChannelReact(dv, it).catch(() => {});
-        if (isViewOnce(it)) {
-          await saveViewOnce(it, jb, iu, dv).catch(error => {
-            console.error("[ViewOnceCache] Save failed:", error?.stack || error);
-          });
-        }
-        enforceAntiViewOnce(dv, it, config).catch(error => {
-          console.error("[AntiViewOnce] Handler error:", error?.stack || error);
-        });
-        if (!jc && it.message?.stickerMessage) {
+if (!jc && it.message?.stickerMessage) {
           try {
             const {
               getStickerSha: lg,
