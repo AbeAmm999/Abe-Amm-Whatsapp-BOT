@@ -23,6 +23,14 @@ module.exports = async a => {
   }, {
     quoted: c
   });
+
+  // Outbound safety may intentionally return null while sending is disabled.
+  // Stop cleanly instead of trying to read n.key and throwing a TypeError.
+  if (!n?.key?.id) {
+    console.warn("[MENU] Loading message was not sent; outbound messaging may be disabled.");
+    return;
+  }
+
   try {
     const o = buildMenuPayload(l, {
       sock: b,
@@ -49,10 +57,12 @@ module.exports = async a => {
     }
   } catch (p) {
     console.error("[MENU]", p);
-    await b.sendMessage(d, {
-      text: "",
-      edit: n.key
-    }).catch(() => {});
+    if (n?.key?.id) {
+      await b.sendMessage(d, {
+        text: "",
+        edit: n.key
+      }).catch(() => {});
+    }
     await b.sendMessage(d, {
       text: "❌ Failed to load menu."
     }, {
