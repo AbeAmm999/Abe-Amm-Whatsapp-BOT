@@ -1202,11 +1202,7 @@ module.exports = async (dv, dw, dx = {}) => {
       try {
         const incomingRemoteJid = it.key?.remoteJid;
         if (incomingRemoteJid === "status@broadcast" && config.autoViewStatus) {
-          logger.info("[AUTO VIEW STATUS] Event received (upsertType=" + ir +
-            ", id=" + (it.key?.id || "none") +
-            ", participant=" + (it.key?.participant || "none") +
-            ", participantAlt=" + (it.key?.participantAlt || "none") +
-            ", hasMessage=" + Boolean(it.message) + ")");
+          logger.debug("[AUTO VIEW STATUS] Status event received.");
         }
         if (it.key?.id && ei.has(it.key.id)) {
           ei.delete(it.key.id);
