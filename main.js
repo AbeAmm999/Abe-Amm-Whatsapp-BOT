@@ -1220,7 +1220,6 @@ module.exports = async (dv, dw, dx = {}) => {
       }
 
     }));
-    logger.info("[STATUS LISTENER] Ready for status reaction events.");
   } else if (!dv.ws || typeof dv.ws.on !== "function") {
     logger.warn("[AUTO VIEW STATUS] Raw WebSocket event interface is unavailable.");
   }
