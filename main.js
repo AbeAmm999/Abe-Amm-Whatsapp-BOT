@@ -688,6 +688,20 @@ module.exports = async (dv, dw, dx = {}) => {
   const ei = new Set();
   const ej = new AntiBotTracker();
   const ek = dv.sendMessage.bind(dv);
+  const outboundQueue = [];
+  const MAX_PENDING_SENDS = 300;
+  let outboundBusy = false;
+  const drainOutboundQueue = () => {
+    if (outboundBusy || !outboundQueue.length) return;
+    const task = outboundQueue.shift();
+    outboundBusy = true;
+    Promise.resolve().then(() => ek(task.jid, task.content, task.options))
+      .then(task.resolve, task.reject)
+      .finally(() => {
+        outboundBusy = false;
+        drainOutboundQueue();
+      });
+  };
   dv.sendMessage = async (ff, fg, fh) => {
     try {
       nlj(fg);
@@ -729,7 +743,16 @@ module.exports = async (dv, dw, dx = {}) => {
         fl = fw;
       }
     }
-    const fm = await ek(ff, fl, fh);
+    const fm = await new Promise((resolve, reject) => {
+      if (outboundQueue.length >= MAX_PENDING_SENDS) {
+        protection.record(protectionBotId, "outbound-queue-overflow", { pending: outboundQueue.length });
+        logger.error("[PROTECTION] Outbound queue full; newest send request rejected.");
+        resolve(null);
+        return;
+      }
+      outboundQueue.push({ jid: ff, content: fl, options: fh, resolve, reject });
+      drainOutboundQueue();
+    });
     if (fm?.key?.id) {
       ei.add(fm.key.id);
       setTimeout(() => ei.delete(fm.key.id), 60000);
