@@ -973,23 +973,6 @@ module.exports = async (dv, dw, dx = {}) => {
     const rawStatusStickerReactIds = new Set();
     const scheduledAutoReactStatusIds = new Set();
 
-    // Conservative per-feature limits: skip excess activity instead of queueing it.
-    const statusActionHistory = { emoji: [], sticker: [] };
-    const statusActionLimits = {
-      emoji: { minIntervalMs: 5 * 60 * 1000, maxPerHour: 5 },
-      sticker: { minIntervalMs: 10 * 60 * 1000, maxPerHour: 3 }
-    };
-    const canSendStatusAction = type => {
-      const now = Date.now();
-      const limit = statusActionLimits[type];
-      const history = statusActionHistory[type];
-      if (!limit || !history) return false;
-      while (history.length && now - history[0] >= 60 * 60 * 1000) history.shift();
-      if (history.length >= limit.maxPerHour) return false;
-      if (history.length && now - history[history.length - 1] < limit.minIntervalMs) return false;
-      history.push(now);
-      return true;
-    };
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
       const publishedAt = statusTimestampMs(timestamp);
@@ -1008,10 +991,6 @@ module.exports = async (dv, dw, dx = {}) => {
           if (!config.autoReactStatus ||
               Number(config.autoReactStatusEnabledAt || 0) !== activationAt) {
             logger.debug("[AUTO REACT STATUS] Pending reaction cancelled because the feature was turned off or reset.");
-            return;
-          }
-          if (!canSendStatusAction("emoji")) {
-            logger.debug("[AUTO REACT STATUS] Rate limit reached; status reaction skipped.");
             return;
           }
           await dv.sendMessage("status@broadcast", {
@@ -1173,10 +1152,6 @@ module.exports = async (dv, dw, dx = {}) => {
                   const currentSettings = statusStickerStore.getSettings();
                   if (!currentSettings.enabled) {
                     rawStatusStickerReactIds.delete(stickerReactKey);
-                    return;
-                  }
-                  if (!canSendStatusAction("sticker")) {
-                    logger.debug("[AUTO STICKER REACT STATUS] Rate limit reached; sticker reaction skipped.");
                     return;
                   }
                   const reactionMessageId = generateMessageIDV2(dv.user?.id);
