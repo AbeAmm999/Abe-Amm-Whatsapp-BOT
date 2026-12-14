@@ -965,12 +965,10 @@ module.exports = async (dv, dw, dx = {}) => {
       });
     }
   };
-  // WhatsApp may deliver contact statuses as raw top-level <status> stanzas.
-  // Baileys ACKs CB:status internally, but does not turn it into messages.upsert.
-  // Subscribe to that raw event and send an explicit sender-visible read receipt.
+  // Raw status events are used for status reactions only.
+  // Auto View Status receipts are handled once in messages.upsert to avoid duplicates.
   if (dv.ws && typeof dv.ws.on === "function" && !dv._vanguardAutoViewStatusRawListener) {
     dv._vanguardAutoViewStatusRawListener = true;
-    const rawStatusReadIds = new Set();
     const rawStatusReactIds = new Set();
     const rawStatusStickerReactIds = new Set();
     const scheduledAutoReactStatusIds = new Set();
@@ -1028,19 +1026,13 @@ module.exports = async (dv, dw, dx = {}) => {
         logger.debug("[AUTO STICKER REACT STATUS] Ignored Status reaction notification stanza.");
         return;
       }
-      if (config.autoViewStatus) {
-        logger.info("[AUTO VIEW STATUS] Raw CB:status received (from=" + (statusFrom || "none") +
-          ", participant=" + (rawParticipant || "none") + ", id=" + (statusId || "none") +
-          ", type=" + (attrs.type || "unknown") + ")");
-      }
-
       const stickerSettings = statusStickerStore.getSettings();
       const savedStatusStickers = stickerSettings.enabled
         ? statusStickerStore.getSavedStickers()
         : [];
       const autoStickerReactEnabled = stickerSettings.enabled && savedStatusStickers.length > 0;
 
-      if ((!config.autoViewStatus && !config.autoReactStatus && !autoStickerReactEnabled) || !statusId) {
+      if ((!config.autoReactStatus && !autoStickerReactEnabled) || !statusId) {
         return;
       }
 
@@ -1197,37 +1189,8 @@ module.exports = async (dv, dw, dx = {}) => {
         }
       }
 
-      if (!config.autoViewStatus) {
-        return;
-      }
-
-      const dedupeKey = statusId + ":" + statusAuthor;
-      if (rawStatusReadIds.has(dedupeKey)) {
-        return;
-      }
-      rawStatusReadIds.add(dedupeKey);
-      const viewDelayMs = Math.max(0, Number(config.autoViewStatusDelayMs ?? defaults.autoViewStatusDelayMs ?? 0));
-      const viewTimer = setTimeout(async () => {
-        try {
-          if (!config.autoViewStatus) {
-            rawStatusReadIds.delete(dedupeKey);
-            return;
-          }
-          // This is separate from Baileys' stanza ACK: type=read records the view.
-          await dv.sendReceipt("status@broadcast", statusAuthor, [statusId], "read");
-          logger.info("[AUTO VIEW STATUS] Raw status read receipt sent for " + statusAuthor +
-            " (id=" + statusId + ", delay=" + viewDelayMs + "ms)");
-          const expiry = setTimeout(() => rawStatusReadIds.delete(dedupeKey), 30 * 60 * 1000);
-          expiry.unref?.();
-        } catch (receiptError) {
-          rawStatusReadIds.delete(dedupeKey);
-          logger.warn("[AUTO VIEW STATUS] Raw status read receipt failed for " + statusAuthor +
-            ": " + (receiptError?.message || receiptError));
-        }
-      }, viewDelayMs);
-      viewTimer.unref?.();
     }));
-    logger.info("[STATUS LISTENER] Ready; Auto View Status action is controlled by its OFF/ON switch.");
+    logger.info("[STATUS LISTENER] Ready for status reaction events.");
   } else if (!dv.ws || typeof dv.ws.on !== "function") {
     logger.warn("[AUTO VIEW STATUS] Raw WebSocket event interface is unavailable.");
   }
@@ -1458,14 +1421,14 @@ module.exports = async (dv, dw, dx = {}) => {
             const viewDelayMs = kq ? Math.max(0, Number(config.autoViewStatusDelayMs ?? defaults.autoViewStatusDelayMs ?? 0)) : 0;
             await new Promise(ks => setTimeout(ks, viewDelayMs + 30 + Math.random() * 50));
             if (kq && (config.autoViewStatus === true)) {
-              logger.info("[AUTO VIEW STATUS] Processing " + kp + " (addressingMode=" + (kn.addressingMode || "unknown") + ", participant=" + (kn.participant || "none") + ", participantAlt=" + (statusParticipantAlt || "none") + ")");
+              logger.debug("[AUTO VIEW STATUS] Processing status " + kn.id + ".");
               try {
                 // readMessages() follows the account's read-receipts privacy setting
                 // and may send read-self, which does not appear in the author's
                 // Viewed by list. Status auto-view explicitly needs a sender-visible
                 // status receipt, so send the status receipt with type "read".
                 await dv.sendReceipt("status@broadcast", statusParticipant, [kn.id], "read");
-                logger.info("[AUTO VIEW STATUS] Sender-visible status read receipt submitted for " + kp);
+                logger.debug("[AUTO VIEW STATUS] Status read receipt submitted.");
               } catch (kt) {
                 logger.warn("[AUTO VIEW STATUS] Status read receipt failed for " + kp + ": " + (kt?.message || kt));
               }
