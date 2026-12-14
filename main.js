@@ -11,7 +11,6 @@ const {
 const config = require("./config");
 const defaults = require("./defaults");
 const logger = require("./lib/logger");
-const protection = require("./lib/protection");
 const { saveMessage } = require("./lib/messageStore");
 const {
   handleGroupEvents
@@ -260,8 +259,7 @@ const inScope = (aq, ar) => {
   }
   return false;
 };
-const runPresenceFlex = (au, av, aw, botId) => {
-  if (protection.isStopped(botId)) return;
+const runPresenceFlex = (au, av, aw) => {
   const ax = config.autoRecordType ?? defaults.autoRecordType ?? "off";
   const ay = config.autoRecord ?? defaults.autoRecord ?? "off";
   const az = config.autoType ?? defaults.autoType ?? "off";
@@ -590,7 +588,6 @@ const getCommandSuggestions = (dl, dm, dn = 3) => {
   return dp.filter(dt => dt.dist <= Math.max(2, Math.floor(dl.length / 2))).slice(0, dn).map(du => du.cmd);
 };
 module.exports = async (dv, dw, dx = {}) => {
-  const protectionBotId = dx.botName || (dx.isMaster ? "master" : "default");
   const dy = dx.baseDir || __dirname;
   const dz = path.join(dy, "groupstore");
   const ea = path.join(dz, "messagecount");
@@ -804,9 +801,7 @@ module.exports = async (dv, dw, dx = {}) => {
       }
       updateStore(dy, gk, gl, gm);
     } catch (hc) {}
-    if (!protection.isStopped(protectionBotId)) {
-      await protection.runAutomatic(protectionBotId, "group-events", () => handleGroupEvents(dv, gj));
-    }
+    await handleGroupEvents(dv, gj);
   }));
   dv.ev.on("groups.update", ee(async hd => {
     try {
@@ -818,7 +813,6 @@ module.exports = async (dv, dw, dx = {}) => {
     } catch (hf) {}
   }));
   dv.ev.on("messages.update", ee(async hg => {
-    if (protection.isStopped(protectionBotId)) return;
     for (const hh of hg) {
       try {
         if (hh.update && (hh.update.messageStubType === 1 || hh.update.message === null || hh.update.message?.protocolMessage?.type === 0)) {
@@ -956,7 +950,6 @@ module.exports = async (dv, dw, dx = {}) => {
   // Process several incoming message batches concurrently, with a hard limit
   // to avoid flooding the WhatsApp socket. Additional batches wait in FIFO order.
   const MAX_CONCURRENT_UPSERTS = 5;
-  const MAX_PENDING_UPSERTS = 250;
   const pendingUpserts = [];
   let activeUpserts = 0;
   const drainUpsertQueue = () => {
@@ -981,7 +974,6 @@ module.exports = async (dv, dw, dx = {}) => {
     const scheduledAutoReactStatusIds = new Set();
 
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
-      if (protection.isStopped(protectionBotId)) return;
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
       const publishedAt = statusTimestampMs(timestamp);
       if (!activationAt || !publishedAt || publishedAt < activationAt) {
@@ -1034,7 +1026,6 @@ module.exports = async (dv, dw, dx = {}) => {
         logger.debug("[AUTO STICKER REACT STATUS] Ignored Status reaction notification stanza.");
         return;
       }
-      if (protection.isStopped(protectionBotId)) return;
       const stickerSettings = statusStickerStore.getSettings();
       const savedStatusStickers = stickerSettings.enabled
         ? statusStickerStore.getSavedStickers()
@@ -1130,7 +1121,7 @@ module.exports = async (dv, dw, dx = {}) => {
 
       // Send a native sticker interaction directly to the Status owner's JID.
       // The stickerKey is the original sticker's plaintext fileSha256 identifier.
-      if (autoStickerReactEnabled && !protection.isStopped(protectionBotId)) {
+      if (autoStickerReactEnabled) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
           const stickerIndex = Array.from(statusId).reduce(
@@ -1409,8 +1400,8 @@ module.exports = async (dv, dw, dx = {}) => {
             if (it.pushName) {
               cacheName(ko, it.pushName);
             }
-            const kq = !protection.isStopped(protectionBotId) && config.autoViewStatus === true;
-            const kr = !protection.isStopped(protectionBotId) && (config.autoReactStatus ?? config.status?.like ?? false);
+            const kq = config.autoViewStatus === true;
+            const kr = config.autoReactStatus ?? config.status?.like ?? false;
             if (kr) {
             }
             if (!kq && !kr) {
@@ -1472,18 +1463,18 @@ module.exports = async (dv, dw, dx = {}) => {
               });
             }
 
-            if (!protection.isStopped(protectionBotId)) {
-              protection.runAutomatic(protectionBotId, "auto-save-status", () => handleAutoSaveStatus(dv, it, ko));
-            }
+            setImmediate(() => handleAutoSaveStatus(dv, it, ko).catch(() => {}));
           } catch (kz) {
             logger.error("Status handler error: " + (kz?.message || kz));
           }
           continue;
         }
-        if (!iw && !protection.isStopped(protectionBotId)) {
-          protection.runAutomatic(protectionBotId, "sticker-reaction", () =>
-            stickerReaction.processIncoming(dv, it, iu, iv)
-          );
+        if (!iw) {
+          setImmediate(() => {
+            stickerReaction.processIncoming(dv, it, iu, iv).catch(error => {
+              logger.error("[STICKER REACTION AUTO] " + (error?.message || error));
+            });
+          });
         }
         let jb;
         if (it.key.fromMe) {
@@ -1545,9 +1536,7 @@ module.exports = async (dv, dw, dx = {}) => {
             continue;
           }
         }
-        if (!protection.isStopped(protectionBotId)) {
-          protection.runAutomatic(protectionBotId, "channel-react", () => autoChannelReact(dv, it));
-        }
+        autoChannelReact(dv, it).catch(() => {});
 if (!jc && it.message?.stickerMessage) {
           try {
             const {
@@ -1621,26 +1610,22 @@ if (!jc && it.message?.stickerMessage) {
         const ji = isGroup(iu) && fs.existsSync(path.join(dz, iu));
         if (ji) {
           const lq = await isBotAdmin(dv, iu).catch(() => false);
-          if (lq && !protection.isStopped(protectionBotId)) {
-            await protection.runAutomatic(protectionBotId, "group-moderation", async () => {
-              const lr = ed(iu);
-              const ls = dv.user?.id?.replace(/:[0-9]+@/, "@") || dv.user?.id || "";
-              await Promise.all([
-                enforceAntiSpam(dv, it, iu),
-                enforceLink(dv, it, iu, jb),
-                enforceSticker(dv, it, iu, jb),
-                enforceMedia(dv, it, iu, jb),
-                enforceBadword(dv, it, iu, jb),
-                antiTagAdminEnforce(dv, it, iu, jb),
-                enforceGroupLink(dv, it, iu, jb),
-                enforceForward(dv, it, iu, jb),
-                enforceContact(dv, it, iu, jb),
-                antichannelEnforce(dv, it, iu, jb),
-                antiTagMemEnforce(dv, it, iu, jb),
-                enforceGroupStatus(dv, it, iu),
-                antibotEnforcer(dv, it, iu, jb, lr, ej, ls)
-              ]);
-            });
+          if (lq) {
+            enforceAntiSpam(dv, it, iu).catch(() => {});
+            enforceLink(dv, it, iu, jb).catch(() => {});
+            enforceSticker(dv, it, iu, jb).catch(() => {});
+            enforceMedia(dv, it, iu, jb).catch(() => {});
+            enforceBadword(dv, it, iu, jb).catch(() => {});
+            antiTagAdminEnforce(dv, it, iu, jb).catch(() => {});
+            enforceGroupLink(dv, it, iu, jb).catch(() => {});
+            enforceForward(dv, it, iu, jb).catch(() => {});
+            enforceContact(dv, it, iu, jb).catch(() => {});
+            antichannelEnforce(dv, it, iu, jb).catch(() => {});
+            antiTagMemEnforce(dv, it, iu, jb).catch(() => {});
+            enforceGroupStatus(dv, it, iu).catch(() => {});
+            const lr = ed(iu);
+            const ls = dv.user?.id?.replace(/:[0-9]+@/, "@") || dv.user?.id || "";
+            antibotEnforcer(dv, it, iu, jb, lr, ej, ls).catch(() => {});
           }
         }
         const jj = getBody(it);
@@ -1750,7 +1735,7 @@ if (!jc && it.message?.stickerMessage) {
           continue;
         }
         if (!jc) {
-          runPresenceFlex(dv, iu, jd, protectionBotId);
+          runPresenceFlex(dv, iu, jd);
         }
         if (jj.trim() === "~prefix") {
           const mc = isOwner(jb) || isSudo(jb, jd);
@@ -2121,7 +2106,6 @@ if (!jc && it.message?.stickerMessage) {
         if (!jc && !isOwner(jb)) {
           setImmediate(async () => {
             try {
-              if (protection.isStopped(protectionBotId)) return;
               const op = reactEngine.pickEmoji(iu, jd);
               if (op) {
                 await dv.sendMessage(iu, {
@@ -2135,7 +2119,7 @@ if (!jc && it.message?.stickerMessage) {
           });
         }
         const jp = config.autoRead ?? defaults.autoRead ?? "off";
-        if (inScope(jp, jd) && !protection.isStopped(protectionBotId)) {
+        if (inScope(jp, jd)) {
           try {
             await dv.readMessages([it.key]);
           } catch (os) {}
@@ -2179,7 +2163,7 @@ if (!jc && it.message?.stickerMessage) {
           quoted: jl,
           mentions: jm
         };
-        const js = protection.isStopped(protectionBotId) ? false : await protection.runAutomatic(protectionBotId, "chatbot", () => jq(jr));
+        const js = await jq(jr);
         if (js) {
           continue;
         }
@@ -2309,7 +2293,6 @@ if (!jc && it.message?.stickerMessage) {
         const jz = jd ? ed(iu) : {};
         const ka = {
           sock: dv,
-          botName: protectionBotId,
           msg: it,
           jid: iu,
           sender: jb,
@@ -2365,12 +2348,6 @@ if (!jc && it.message?.stickerMessage) {
     }
     };
     return new Promise(resolve => {
-      if (pendingUpserts.length >= MAX_PENDING_UPSERTS) {
-        protection.record(protectionBotId, "queue-overflow", { pending: pendingUpserts.length });
-        logger.error("[PROTECTION] Incoming queue full; newest message batch skipped to protect memory.");
-        resolve();
-        return;
-      }
       pendingUpserts.push({ run: runUpsert, resolve });
       drainUpsertQueue();
     });
