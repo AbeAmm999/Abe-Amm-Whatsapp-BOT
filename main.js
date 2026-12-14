@@ -1480,10 +1480,6 @@ module.exports = async (dv, dw, dx = {}) => {
           }
           continue;
         }
-        if (it.key?.id && !protection.claimMessage(protectionBotId, it.key)) {
-          protection.record(protectionBotId, "duplicate-message", { chat: iu });
-          continue;
-        }
         if (!iw && !protection.isStopped(protectionBotId)) {
           protection.runAutomatic(protectionBotId, "sticker-reaction", () =>
             stickerReaction.processIncoming(dv, it, iu, iv)
