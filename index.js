@@ -36,18 +36,39 @@ if (!fs.existsSync(myTmp)) {
 process.env.TMPDIR = myTmp;
 process.env.TEMP = myTmp;
 process.env.TMP = myTmp;
-setInterval(() => {
-  const g = process.env.TMPDIR;
-  fs.readdirSync(g).forEach(h => {
-    const i = path.join(g, h);
-    const j = fs.statSync(i);
-    if (Date.now() - j.mtimeMs > 600000) {
-      try {
-        fs.unlinkSync(i);
-      } catch (k) {}
+const TEMP_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const TEMP_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const cleanupTemporaryFiles = () => {
+  const root = myTmp;
+  const cutoff = Date.now() - TEMP_FILE_MAX_AGE_MS;
+  const walk = dir => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (_) {
+      return;
     }
-  });
-}, 7200000);
+    for (const entry of entries) {
+      const target = path.join(dir, entry.name);
+      try {
+        const stat = fs.lstatSync(target);
+        if (stat.isDirectory() && !stat.isSymbolicLink()) {
+          walk(target);
+          try {
+            if (fs.readdirSync(target).length === 0 && stat.mtimeMs < cutoff) {
+              fs.rmdirSync(target);
+            }
+          } catch (_) {}
+        } else if (stat.mtimeMs < cutoff) {
+          fs.unlinkSync(target);
+        }
+      } catch (_) {}
+    }
+  };
+  walk(root);
+};
+cleanupTemporaryFiles();
+setInterval(cleanupTemporaryFiles, TEMP_CLEANUP_INTERVAL_MS).unref?.();
 const ffmpeg = require("fluent-ffmpeg");
 let ffmpegBinary = "ffmpeg";
 try {
