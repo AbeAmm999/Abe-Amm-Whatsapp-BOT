@@ -53,6 +53,19 @@ function createConfig(e, f = {}) {
     j.autoReactStatus = false;
     j.autoReactStatusEnabledAt = 0;
     j.autoStickerReactStatus = false;
+    j.autoViewStatus = false;
+    j.autoRead = "off";
+    j.autoType = "off";
+    j.autoRecord = "off";
+    j.autoRecordType = "off";
+    j.alwaysOnline = false;
+    j.autoSaveStatus = "off";
+    j.antidelete = "off";
+    j.antideleteCustom = [];
+    j.antideleteStatus = false;
+    j.antiViewOnce = "off";
+    j.chatbotMode = "off";
+    j.autoBio = false;
     try {
       fs.writeFileSync(g, JSON.stringify(j, null, 2));
       console.log("📄 Created config:", g);
