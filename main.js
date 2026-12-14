@@ -804,7 +804,9 @@ module.exports = async (dv, dw, dx = {}) => {
       }
       updateStore(dy, gk, gl, gm);
     } catch (hc) {}
-    await handleGroupEvents(dv, gj);
+    if (!protection.isStopped(protectionBotId)) {
+      await protection.runAutomatic(protectionBotId, "group-events", () => handleGroupEvents(dv, gj));
+    }
   }));
   dv.ev.on("groups.update", ee(async hd => {
     try {
@@ -816,6 +818,7 @@ module.exports = async (dv, dw, dx = {}) => {
     } catch (hf) {}
   }));
   dv.ev.on("messages.update", ee(async hg => {
+    if (protection.isStopped(protectionBotId)) return;
     for (const hh of hg) {
       try {
         if (hh.update && (hh.update.messageStubType === 1 || hh.update.message === null || hh.update.message?.protocolMessage?.type === 0)) {
@@ -978,6 +981,7 @@ module.exports = async (dv, dw, dx = {}) => {
     const scheduledAutoReactStatusIds = new Set();
 
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
+      if (protection.isStopped(protectionBotId)) return;
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
       const publishedAt = statusTimestampMs(timestamp);
       if (!activationAt || !publishedAt || publishedAt < activationAt) {
@@ -1030,6 +1034,7 @@ module.exports = async (dv, dw, dx = {}) => {
         logger.debug("[AUTO STICKER REACT STATUS] Ignored Status reaction notification stanza.");
         return;
       }
+      if (protection.isStopped(protectionBotId)) return;
       const stickerSettings = statusStickerStore.getSettings();
       const savedStatusStickers = stickerSettings.enabled
         ? statusStickerStore.getSavedStickers()
@@ -1125,7 +1130,7 @@ module.exports = async (dv, dw, dx = {}) => {
 
       // Send a native sticker interaction directly to the Status owner's JID.
       // The stickerKey is the original sticker's plaintext fileSha256 identifier.
-      if (autoStickerReactEnabled) {
+      if (autoStickerReactEnabled && !protection.isStopped(protectionBotId)) {
         const stickerReactKey = statusId + ":" + statusAuthor;
         if (!rawStatusStickerReactIds.has(stickerReactKey)) {
           const stickerIndex = Array.from(statusId).reduce(
