@@ -144,7 +144,6 @@ const {
 } = require("./lib/activeHelper");
 const nameCache = new Map();
 const recentlyProcessed = new Set();
-const protectionBotId = dx.botName || (dx.isMaster ? "master" : "default");
 const stripDevice = m => {
   if (!m) {
     return null;
@@ -591,6 +590,7 @@ const getCommandSuggestions = (dl, dm, dn = 3) => {
   return dp.filter(dt => dt.dist <= Math.max(2, Math.floor(dl.length / 2))).slice(0, dn).map(du => du.cmd);
 };
 module.exports = async (dv, dw, dx = {}) => {
+  const protectionBotId = dx.botName || (dx.isMaster ? "master" : "default");
   const dy = dx.baseDir || __dirname;
   const dz = path.join(dy, "groupstore");
   const ea = path.join(dz, "messagecount");
