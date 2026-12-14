@@ -1649,22 +1649,26 @@ if (!jc && it.message?.stickerMessage) {
         const ji = isGroup(iu) && fs.existsSync(path.join(dz, iu));
         if (ji) {
           const lq = await isBotAdmin(dv, iu).catch(() => false);
-          if (lq) {
-            enforceAntiSpam(dv, it, iu).catch(() => {});
-            enforceLink(dv, it, iu, jb).catch(() => {});
-            enforceSticker(dv, it, iu, jb).catch(() => {});
-            enforceMedia(dv, it, iu, jb).catch(() => {});
-            enforceBadword(dv, it, iu, jb).catch(() => {});
-            antiTagAdminEnforce(dv, it, iu, jb).catch(() => {});
-            enforceGroupLink(dv, it, iu, jb).catch(() => {});
-            enforceForward(dv, it, iu, jb).catch(() => {});
-            enforceContact(dv, it, iu, jb).catch(() => {});
-            antichannelEnforce(dv, it, iu, jb).catch(() => {});
-            antiTagMemEnforce(dv, it, iu, jb).catch(() => {});
-            enforceGroupStatus(dv, it, iu).catch(() => {});
-            const lr = ed(iu);
-            const ls = dv.user?.id?.replace(/:[0-9]+@/, "@") || dv.user?.id || "";
-            antibotEnforcer(dv, it, iu, jb, lr, ej, ls).catch(() => {});
+          if (lq && !protection.isStopped(protectionBotId)) {
+            await protection.runAutomatic(protectionBotId, "group-moderation", async () => {
+              const lr = ed(iu);
+              const ls = dv.user?.id?.replace(/:[0-9]+@/, "@") || dv.user?.id || "";
+              await Promise.all([
+                enforceAntiSpam(dv, it, iu),
+                enforceLink(dv, it, iu, jb),
+                enforceSticker(dv, it, iu, jb),
+                enforceMedia(dv, it, iu, jb),
+                enforceBadword(dv, it, iu, jb),
+                antiTagAdminEnforce(dv, it, iu, jb),
+                enforceGroupLink(dv, it, iu, jb),
+                enforceForward(dv, it, iu, jb),
+                enforceContact(dv, it, iu, jb),
+                antichannelEnforce(dv, it, iu, jb),
+                antiTagMemEnforce(dv, it, iu, jb),
+                enforceGroupStatus(dv, it, iu),
+                antibotEnforcer(dv, it, iu, jb, lr, ej, ls)
+              ]);
+            });
           }
         }
         const jj = getBody(it);
