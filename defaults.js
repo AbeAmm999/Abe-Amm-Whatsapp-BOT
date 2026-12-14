@@ -32,7 +32,7 @@ module.exports = {
     "whitelist": [],
     "blacklist": []
   },
-  "groupevents": "on",
+  "groupevents": "off",
   "groupeventsmsg": {
     "promote": "╭───────────────━⊷\n┃ ⭐ *PROMOTED*\n╰───────────────━⊷\n┃ 🎉 {target} is now an admin!\n┃ 👤 *By:* {promoter}\n╰───────────────━⊷",
     "demote": "╭───────────────━⊷\n┃ 🔽 *DEMOTED*\n╰───────────────━⊷\n┃ 📉 {target} has been demoted.\n┃ 👤 *By:* {demoter}\n╰───────────────━⊷"
