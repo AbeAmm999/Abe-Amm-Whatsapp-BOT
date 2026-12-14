@@ -43,11 +43,11 @@ module.exports = {
   "autoSaveStatusNumbers": [],
   "statusEmojis": ["🧡", "💙"],
   "defaultTimezone": "Asia/Brunei",
-  "antidelete": "all",
+  "antidelete": "off",
   "antideleteCustom": [],
   "antideleteStatus": false,
   "antiedit": false,
-  "antiViewOnce": "on",
+  "antiViewOnce": "off",
   "menuStyle": 1,
   "menuContext": {
     "title": "ᝰ𝓐𝓫𝓮 𝓐𝓶𝓶⟿",
