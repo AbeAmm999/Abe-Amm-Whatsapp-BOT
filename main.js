@@ -11,6 +11,7 @@ const {
 const config = require("./config");
 const defaults = require("./defaults");
 const logger = require("./lib/logger");
+const protection = require("./lib/protection");
 const { saveMessage } = require("./lib/messageStore");
 const {
   handleGroupEvents
@@ -143,6 +144,7 @@ const {
 } = require("./lib/activeHelper");
 const nameCache = new Map();
 const recentlyProcessed = new Set();
+const protectionBotId = dx.botName || (dx.isMaster ? "master" : "default");
 const stripDevice = m => {
   if (!m) {
     return null;
@@ -259,7 +261,8 @@ const inScope = (aq, ar) => {
   }
   return false;
 };
-const runPresenceFlex = (au, av, aw) => {
+const runPresenceFlex = (au, av, aw, botId) => {
+  if (protection.isStopped(botId)) return;
   const ax = config.autoRecordType ?? defaults.autoRecordType ?? "off";
   const ay = config.autoRecord ?? defaults.autoRecord ?? "off";
   const az = config.autoType ?? defaults.autoType ?? "off";
@@ -950,6 +953,7 @@ module.exports = async (dv, dw, dx = {}) => {
   // Process several incoming message batches concurrently, with a hard limit
   // to avoid flooding the WhatsApp socket. Additional batches wait in FIFO order.
   const MAX_CONCURRENT_UPSERTS = 5;
+  const MAX_PENDING_UPSERTS = 250;
   const pendingUpserts = [];
   let activeUpserts = 0;
   const drainUpsertQueue = () => {
@@ -1401,8 +1405,8 @@ module.exports = async (dv, dw, dx = {}) => {
             if (it.pushName) {
               cacheName(ko, it.pushName);
             }
-            const kq = config.autoViewStatus === true;
-            const kr = config.autoReactStatus ?? config.status?.like ?? false;
+            const kq = !protection.isStopped(protectionBotId) && config.autoViewStatus === true;
+            const kr = !protection.isStopped(protectionBotId) && (config.autoReactStatus ?? config.status?.like ?? false);
             if (kr) {
             }
             if (!kq && !kr) {
@@ -1464,18 +1468,22 @@ module.exports = async (dv, dw, dx = {}) => {
               });
             }
 
-            setImmediate(() => handleAutoSaveStatus(dv, it, ko).catch(() => {}));
+            if (!protection.isStopped(protectionBotId)) {
+              protection.runAutomatic(protectionBotId, "auto-save-status", () => handleAutoSaveStatus(dv, it, ko));
+            }
           } catch (kz) {
             logger.error("Status handler error: " + (kz?.message || kz));
           }
           continue;
         }
-        if (!iw) {
-          setImmediate(() => {
-            stickerReaction.processIncoming(dv, it, iu, iv).catch(error => {
-              logger.error("[STICKER REACTION AUTO] " + (error?.message || error));
-            });
-          });
+        if (it.key?.id && !protection.claimMessage(protectionBotId, it.key)) {
+          protection.record(protectionBotId, "duplicate-message", { chat: iu });
+          continue;
+        }
+        if (!iw && !protection.isStopped(protectionBotId)) {
+          protection.runAutomatic(protectionBotId, "sticker-reaction", () =>
+            stickerReaction.processIncoming(dv, it, iu, iv)
+          );
         }
         let jb;
         if (it.key.fromMe) {
@@ -1537,7 +1545,9 @@ module.exports = async (dv, dw, dx = {}) => {
             continue;
           }
         }
-        autoChannelReact(dv, it).catch(() => {});
+        if (!protection.isStopped(protectionBotId)) {
+          protection.runAutomatic(protectionBotId, "channel-react", () => autoChannelReact(dv, it));
+        }
 if (!jc && it.message?.stickerMessage) {
           try {
             const {
@@ -1736,7 +1746,7 @@ if (!jc && it.message?.stickerMessage) {
           continue;
         }
         if (!jc) {
-          runPresenceFlex(dv, iu, jd);
+          runPresenceFlex(dv, iu, jd, protectionBotId);
         }
         if (jj.trim() === "~prefix") {
           const mc = isOwner(jb) || isSudo(jb, jd);
@@ -2107,6 +2117,7 @@ if (!jc && it.message?.stickerMessage) {
         if (!jc && !isOwner(jb)) {
           setImmediate(async () => {
             try {
+              if (protection.isStopped(protectionBotId)) return;
               const op = reactEngine.pickEmoji(iu, jd);
               if (op) {
                 await dv.sendMessage(iu, {
@@ -2120,7 +2131,7 @@ if (!jc && it.message?.stickerMessage) {
           });
         }
         const jp = config.autoRead ?? defaults.autoRead ?? "off";
-        if (inScope(jp, jd)) {
+        if (inScope(jp, jd) && !protection.isStopped(protectionBotId)) {
           try {
             await dv.readMessages([it.key]);
           } catch (os) {}
@@ -2164,7 +2175,7 @@ if (!jc && it.message?.stickerMessage) {
           quoted: jl,
           mentions: jm
         };
-        const js = await jq(jr);
+        const js = protection.isStopped(protectionBotId) ? false : await protection.runAutomatic(protectionBotId, "chatbot", () => jq(jr));
         if (js) {
           continue;
         }
@@ -2294,6 +2305,7 @@ if (!jc && it.message?.stickerMessage) {
         const jz = jd ? ed(iu) : {};
         const ka = {
           sock: dv,
+          botName: protectionBotId,
           msg: it,
           jid: iu,
           sender: jb,
@@ -2349,6 +2361,12 @@ if (!jc && it.message?.stickerMessage) {
     }
     };
     return new Promise(resolve => {
+      if (pendingUpserts.length >= MAX_PENDING_UPSERTS) {
+        protection.record(protectionBotId, "queue-overflow", { pending: pendingUpserts.length });
+        logger.error("[PROTECTION] Incoming queue full; newest message batch skipped to protect memory.");
+        resolve();
+        return;
+      }
       pendingUpserts.push({ run: runUpsert, resolve });
       drainUpsertQueue();
     });
