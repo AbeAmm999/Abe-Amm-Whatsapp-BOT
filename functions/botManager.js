@@ -38,7 +38,30 @@ class BotManager {
     }
     this.bots = new Map();
     this.startingBots = new Set();
+    this.reconnectAttempts = new Map();
+    this.reconnectTimers = new Map();
     this.watcher = null;
+  }
+  _clearReconnect(botId, resetAttempts = false) {
+    const timer = this.reconnectTimers.get(botId);
+    if (timer) clearTimeout(timer);
+    this.reconnectTimers.delete(botId);
+    if (resetAttempts) this.reconnectAttempts.delete(botId);
+  }
+  _scheduleReconnect(botId, sessionDir, credsPath, reason) {
+    if (this.reconnectTimers.has(botId) || !fs.existsSync(credsPath)) return;
+    const attempt = (this.reconnectAttempts.get(botId) || 0) + 1;
+    this.reconnectAttempts.set(botId, attempt);
+    const waitMs = Math.min(5000 * (2 ** (attempt - 1)), 60000);
+    logger.warn("[BOT " + botId + "] Reconnect scheduled in " + Math.round(waitMs / 1000) +
+      "s (attempt " + attempt + "). Reason: " + (reason || "connection closed"));
+    const timer = setTimeout(async () => {
+      this.reconnectTimers.delete(botId);
+      if (this.bots.has(botId) || !fs.existsSync(credsPath)) return;
+      await this._startBot(botId, sessionDir, credsPath);
+    }, waitMs);
+    if (typeof timer.unref === "function") timer.unref();
+    this.reconnectTimers.set(botId, timer);
   }
   getModeFilePath() {
     return path.join(__dirname, "..", "session", "multisesmode.json");
@@ -172,6 +195,7 @@ class BotManager {
       return;
     }
     this.bots.delete(ai);
+    this._clearReconnect(ai, true);
     try {
       if (aj.sock && typeof aj.sock.end === "function") {
         await aj.sock.end();
@@ -348,6 +372,7 @@ class BotManager {
       });
     } catch (cc) {
       logger.error("[BOT " + bt + "] Startup failed: " + (cc?.message || cc));
+      this._scheduleReconnect(bt, bu, bv, cc?.message || "startup failed");
     } finally {
       this.startingBots.delete(bt);
     }
@@ -398,6 +423,7 @@ class BotManager {
       } = cl;
       const co = path.basename(cd);
       if (cm === "open") {
+        this._clearReconnect(co, true);
         console.log("✅ Connected " + co);
         try {
           await buildAllStores(cj, cd);
@@ -430,10 +456,7 @@ class BotManager {
           console.error("[BOT " + co + "] Connection conflict (440). Automatic reconnect paused to avoid a reconnect loop. Check for another process using this session.");
           return;
         }
-        await delay(5000);
-        if (!this.bots.has(co) && fs.existsSync(path.join(cd, "creds.json"))) {
-          await this._startBot(co, cd, path.join(cd, "creds.json"));
-        }
+        this._scheduleReconnect(co, cd, path.join(cd, "creds.json"), cn?.error?.message || "connection closed");
       }
     });
     return cj;
