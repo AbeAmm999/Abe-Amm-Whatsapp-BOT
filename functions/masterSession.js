@@ -27,7 +27,6 @@ const SESSION_DIR = path.join(__dirname, "..", "session");
 const SESSIONS_DIR = path.join(__dirname, "..", "sessions");
 const CONFIG_FILE = path.join(__dirname, "..", "data", "config.json");
 const STARTUP_IMAGE = path.join(__dirname, "..", "assets", "backup", "botimage.jpg");
-const BOT_CHANNEL = "https://whatsapp.com/channel/0029Vb6RoNb0bIdgZPwcst2Y";
 const BOT_GROUP = "https://chat.whatsapp.com/IsVD8tBoIsH4es4nq8moNv?mode=hq2tcli";
 const GROUP_INVITE = "IsVD8tBoIsH4es4nq8moNv";
 if (!fs.existsSync(SESSION_DIR)) {
@@ -111,13 +110,6 @@ const autoJoinCommunity = async (p, q) => {
   if (fs.existsSync(r)) {
     return;
   }
-  await delay(8000);
-  try {
-    const s = await p.getNewsletterInfo(BOT_CHANNEL);
-    if (s?.id) {
-      await p.newsletterFollow(s.id);
-    }
-  } catch (t) {}
   await delay(3000);
   try {
     await p.groupAcceptInvite(GROUP_INVITE);
@@ -331,18 +323,6 @@ async function startVanguard(w = null, x, y, z = null) {
           }
         } catch (cb) {}
         autoJoinCommunity(ah, SESSION_DIR).catch(() => {});
-        const {
-          followChannel: ax
-        } = require("../lib/followChannel");
-        ax(ah).catch(error => {
-          logger.debug("[MASTER] Channel follow skipped: " + (error?.message || error));
-        });
-        const ay = 1800000;
-        ah._followInterval = setInterval(async () => {
-          try {
-            await ax(ah);
-          } catch (cc) {}
-        }, ay);
         global.__activeBaseDir = SESSION_DIR;
         const az = require("../main");
         await runConfigContext({
@@ -368,10 +348,6 @@ async function startVanguard(w = null, x, y, z = null) {
           return;
         }
         reconnectScheduled = true;
-        if (ah._followInterval) {
-          clearInterval(ah._followInterval);
-          ah._followInterval = null;
-        }
         const closeError = ar?.error;
         const cd = closeError?.output?.statusCode ?? closeError?.statusCode;
         const closeMessage = closeError?.message || "No disconnect message supplied";
