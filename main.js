@@ -972,6 +972,24 @@ module.exports = async (dv, dw, dx = {}) => {
     const rawStatusReactIds = new Set();
     const rawStatusStickerReactIds = new Set();
     const scheduledAutoReactStatusIds = new Set();
+
+    // Conservative per-feature limits: skip excess activity instead of queueing it.
+    const statusActionHistory = { emoji: [], sticker: [] };
+    const statusActionLimits = {
+      emoji: { minIntervalMs: 5 * 60 * 1000, maxPerHour: 5 },
+      sticker: { minIntervalMs: 10 * 60 * 1000, maxPerHour: 3 }
+    };
+    const canSendStatusAction = type => {
+      const now = Date.now();
+      const limit = statusActionLimits[type];
+      const history = statusActionHistory[type];
+      if (!limit || !history) return false;
+      while (history.length && now - history[0] >= 60 * 60 * 1000) history.shift();
+      if (history.length >= limit.maxPerHour) return false;
+      if (history.length && now - history[history.length - 1] < limit.minIntervalMs) return false;
+      history.push(now);
+      return true;
+    };
     const scheduleAutoReactStatus = ({ statusId, author, participant, emoji, timestamp }) => {
       const activationAt = Number(config.autoReactStatusEnabledAt || 0);
       const publishedAt = statusTimestampMs(timestamp);
@@ -984,12 +1002,16 @@ module.exports = async (dv, dw, dx = {}) => {
       if (scheduledAutoReactStatusIds.has(dedupeKey)) return;
       scheduledAutoReactStatusIds.add(dedupeKey);
       const delayMs = Math.max(0, Number(config.autoReactStatusDelayMs ?? defaults.autoReactStatusDelayMs ?? 0));
-      logger.info("[AUTO REACT STATUS] Scheduled new status " + statusId + " after " + delayMs + "ms");
+      logger.debug("[AUTO REACT STATUS] Status reaction scheduled after configured delay.");
       const timer = setTimeout(async () => {
         try {
           if (!config.autoReactStatus ||
               Number(config.autoReactStatusEnabledAt || 0) !== activationAt) {
-            logger.info("[AUTO REACT STATUS] Cancelled pending reaction because Auto React Status was turned off or reset.");
+            logger.debug("[AUTO REACT STATUS] Pending reaction cancelled because the feature was turned off or reset.");
+            return;
+          }
+          if (!canSendStatusAction("emoji")) {
+            logger.debug("[AUTO REACT STATUS] Rate limit reached; status reaction skipped.");
             return;
           }
           await dv.sendMessage("status@broadcast", {
@@ -1003,8 +1025,7 @@ module.exports = async (dv, dw, dx = {}) => {
               }
             }
           }, { statusJidList: [participant] });
-          logger.info("[AUTO REACT STATUS] New status reaction relay completed for " + author +
-            " (id=" + statusId + ")");
+          logger.debug("[AUTO REACT STATUS] Status reaction sent.");
         } catch (error) {
           logger.warn("[AUTO REACT STATUS] New status reaction failed for " + author +
             ": " + (error?.message || error));
@@ -1037,7 +1058,7 @@ module.exports = async (dv, dw, dx = {}) => {
       }
 
       if (stickerSettings.enabled && savedStatusStickers.length === 0) {
-        logger.warn("[AUTO STICKER REACT STATUS] Enabled, but no saved stickers are available.");
+        logger.debug("[AUTO STICKER REACT STATUS] Enabled, but no saved stickers are available.");
       }
 
       // Contact statuses use from="status@broadcast" with the author's JID
@@ -1146,12 +1167,16 @@ module.exports = async (dv, dw, dx = {}) => {
               };
 
               const stickerDelayMs = Math.max(0, Number(stickerSettings.delayMs || 0));
-              logger.info("[AUTO STICKER REACT STATUS] Scheduled sticker interaction after " + stickerDelayMs + "ms.");
+              logger.debug("[AUTO STICKER REACT STATUS] Sticker interaction scheduled after configured delay.");
               const stickerTimer = setTimeout(async () => {
                 try {
                   const currentSettings = statusStickerStore.getSettings();
                   if (!currentSettings.enabled) {
                     rawStatusStickerReactIds.delete(stickerReactKey);
+                    return;
+                  }
+                  if (!canSendStatusAction("sticker")) {
+                    logger.debug("[AUTO STICKER REACT STATUS] Rate limit reached; sticker reaction skipped.");
                     return;
                   }
                   const reactionMessageId = generateMessageIDV2(dv.user?.id);
@@ -1168,9 +1193,7 @@ module.exports = async (dv, dw, dx = {}) => {
                     messageId: reactionMessageId
                   });
                   stickerSent = true;
-                  logger.info("[AUTO STICKER REACT STATUS] Status interaction relay call completed for " +
-                    statusAuthor + " (stickerId=" + (savedSticker.id || "saved") +
-                    ", statusId=" + statusId + ", messageId=" + reactionMessageId + ")");
+                  logger.debug("[AUTO STICKER REACT STATUS] Status sticker interaction sent.");
                   const stickerExpiry = setTimeout(() => rawStatusStickerReactIds.delete(stickerReactKey), 30 * 60 * 1000);
                   stickerExpiry.unref?.();
                 } catch (stickerReactError) {
