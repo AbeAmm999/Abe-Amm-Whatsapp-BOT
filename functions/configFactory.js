@@ -43,8 +43,16 @@ function createConfig(e, f = {}) {
       console.error("⚠️ Failed to save config to", g, o.message);
     }
   };
+  const isFreshInstall = !fs.existsSync(g);
   const j = h();
-  if (!fs.existsSync(g)) {
+  if (isFreshInstall) {
+    // Safety-first defaults on a brand-new install. Users can enable these
+    // features explicitly later with their commands.
+    j.autoReact = "off";
+    j.autoReactCustom = [];
+    j.autoReactStatus = false;
+    j.autoReactStatusEnabledAt = 0;
+    j.autoStickerReactStatus = false;
     try {
       fs.writeFileSync(g, JSON.stringify(j, null, 2));
       console.log("📄 Created config:", g);
