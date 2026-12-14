@@ -122,6 +122,23 @@ const autoJoinCommunity = async (p, q) => {
   } catch (v) {}
 };
 let pairingRequested = false;
+let masterReconnectAttempts = 0;
+let masterReconnectTimer = null;
+const scheduleMasterReconnect = (phone, config, commands, manager, reason) => {
+  if (masterReconnectTimer) return;
+  masterReconnectAttempts += 1;
+  const waitMs = Math.min(5000 * (2 ** (masterReconnectAttempts - 1)), 60000);
+  logger.warn("[MASTER] Reconnect scheduled in " + Math.round(waitMs / 1000) +
+    "s (attempt " + masterReconnectAttempts + "). Reason: " + (reason || "connection closed"));
+  masterReconnectTimer = setTimeout(() => {
+    masterReconnectTimer = null;
+    startVanguard(phone, config, commands, manager).catch(error => {
+      logger.error("[MASTER] Reconnect attempt failed:", error?.message || error);
+      scheduleMasterReconnect(phone, config, commands, manager, error?.message);
+    });
+  }, waitMs);
+  if (typeof masterReconnectTimer.unref === "function") masterReconnectTimer.unref();
+};
 async function startVanguard(w = null, x, y, z = null) {
   try {
     const {
@@ -217,6 +234,11 @@ async function startVanguard(w = null, x, y, z = null) {
       if (aq === "open" && !ah._vanguardMainInitialized) {
         ah._vanguardMainInitialized = true;
         reconnectScheduled = false;
+        masterReconnectAttempts = 0;
+        if (masterReconnectTimer) {
+          clearTimeout(masterReconnectTimer);
+          masterReconnectTimer = null;
+        }
         if (rl) {
           rl.close();
         }
@@ -361,16 +383,9 @@ async function startVanguard(w = null, x, y, z = null) {
           try { ah.end(new Error("WhatsApp authentication rejected; manual re-pair required")); } catch (_) {}
           return;
         }
-        await delay(5000);
         pairingRequested = false;
-        try {
-          if (typeof ah.end === "function") {
-            ah.end(new Error("Reconnecting after socket close"));
-          }
-        } catch (be) {}
-        startVanguard(w, x, y, z).catch(error => {
-          logger.error("[MASTER] Reconnect attempt failed:", error?.message || error);
-        });
+        // The closed socket is discarded; reuse the saved auth state on the next attempt.
+        scheduleMasterReconnect(w, x, y, z, closeMessage);
       }
     });
     ah.ev.on("call", async ci => {
@@ -386,8 +401,9 @@ async function startVanguard(w = null, x, y, z = null) {
     });
     return ah;
   } catch (cn) {
-    await delay(5000);
-    startVanguard(w, x, y, z);
+    logger.error("[MASTER] Socket startup failed:", cn?.message || cn);
+    scheduleMasterReconnect(w, x, y, z, cn?.message || "socket startup failed");
+    return null;
   }
 }
 async function pairMasterFlow(co, cp) {
