@@ -66,6 +66,7 @@ function createConfig(e, f = {}) {
     j.antiViewOnce = "off";
     j.chatbotMode = "off";
     j.autoBio = false;
+    j.groupevents = "off";
     try {
       fs.writeFileSync(g, JSON.stringify(j, null, 2));
       console.log("📄 Created config:", g);
