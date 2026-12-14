@@ -23,7 +23,6 @@ const {
   buildAllStores
 } = require("./baileysStore");
 const STARTUP_IMAGE = path.join(__dirname, "..", "assets", "backup", "botimage.jpg");
-const BOT_CHANNEL = "https://whatsapp.com/channel/0029Vb6RoNb0bIdgZPwcst2Y";
 const BOT_GROUP = "https://chat.whatsapp.com/IsVD8tBoIsH4es4nq8moNv?mode=hq2tcli";
 const GROUP_INVITE = "IsVD8tBoIsH4es4nq8moNv";
 class BotManager {
@@ -290,13 +289,6 @@ class BotManager {
     if (fs.existsSync(bo)) {
       return;
     }
-    await delay(8000);
-    try {
-      const bp = await bm.getNewsletterInfo(BOT_CHANNEL);
-      if (bp?.id) {
-        await bm.newsletterFollow(bp.id);
-      }
-    } catch (bq) {}
     await delay(3000);
     try {
       await bm.groupAcceptInvite(GROUP_INVITE);
