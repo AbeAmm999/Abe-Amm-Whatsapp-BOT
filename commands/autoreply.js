@@ -32,6 +32,11 @@ module.exports = async ctx => {
 
   const sub = String(args[0] || "").toLowerCase();
   const value = String(args.slice(1).join(" ") || "").trim();
+  if (sub === "resetall") {
+    store.resetAll();
+    return reply("✅ All AutoReply settings have been reset. Status: OFF. All slots, keywords, messages, schedules, selected chats and cooldown history were cleared.");
+  }
+
   const data = store.read();
 
   if (!sub || sub === "settings" || sub === "list") {
