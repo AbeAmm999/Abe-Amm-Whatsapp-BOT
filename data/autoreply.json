@@ -50,5 +50,7 @@
       ],
       "time": "5pm-6am"
     }
-  }
+  },
+  "initialDelaySeconds": 5,
+  "delaySeconds": 5
 }
