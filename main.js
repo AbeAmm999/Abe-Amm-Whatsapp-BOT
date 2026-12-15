@@ -1632,6 +1632,20 @@ if (!jc && it.message?.stickerMessage) {
         const jk = getMsgType(it);
         const jl = getQuoted(it);
         const jm = getMentions(it);
+        let autoReplyHandled = false;
+        if (!jc && jj && iu !== "status@broadcast") {
+          const prefixForAutoReply = getPrefix();
+          const isCommandText = prefixForAutoReply && prefixForAutoReply !== "none" &&
+            jj.trim().startsWith(prefixForAutoReply);
+          if (!isCommandText) {
+            try {
+              autoReplyHandled = await require("./lib/autoReplyStore")
+                .handleIncoming(dv, iu, jj, jd, jc);
+            } catch (autoReplyError) {
+              logger.error("[AUTO REPLY] " + (autoReplyError?.message || autoReplyError));
+            }
+          }
+        }
         let jn = "text";
         let jo = jj || "";
         if (jk === "imageMessage") {
@@ -2163,7 +2177,7 @@ if (!jc && it.message?.stickerMessage) {
           quoted: jl,
           mentions: jm
         };
-        const js = await jq(jr);
+        const js = autoReplyHandled ? false : await jq(jr);
         if (js) {
           continue;
         }
