@@ -56,7 +56,8 @@ module.exports = async ctx => {
       "🤖 *AUTO REPLY SETTINGS*\n" +
       "Status: " + (data.enabled ? "ON" : "OFF") + "\n" +
       "Mode: " + modeLabel + "\n" +
-      "Reply delay: " + (Number(data.delaySeconds) || 0) + " sec\n\n" +
+      "Initial reply wait: " + (Number(data.initialDelaySeconds) || 0) + " sec\n" +
+      "Between replies: " + (Number(data.delaySeconds) || 0) + " sec\n\n" +
       (lines.length ? lines.join("\n\n") : "No slots configured.") +
       "\n\n*COMMANDS*\n" +
       "• " + prefix + "autoreply on / off\n" +
@@ -64,7 +65,8 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
       "• " + prefix + "autoreply time1 7am-4pm\n" +
       "• " + prefix + "autoreply slot1 on / off\n" +
-      "• " + prefix + "autoreply delay 2\n" +
+      "• " + prefix + "autoreply delay 5\n" +
+      "• " + prefix + "autoreply wait 10\n" +
       "• " + prefix + "autoreply delete1\n" +
       "• " + prefix + "autoreply dms / groups\n" +
       "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
@@ -79,6 +81,15 @@ module.exports = async ctx => {
     const enabled = value.toLowerCase() === "on";
     if (!store.setSlotEnabled(number, enabled)) return reply("⚠️ Slot " + number + " not found. Configure it first.");
     return reply("✅ Auto Reply Slot " + number + " " + (enabled ? "ON" : "OFF") + ".");
+  }
+
+  if (sub === "wait") {
+    const seconds = Number(value);
+    if (!Number.isInteger(seconds) || seconds < 0 || seconds > 120) {
+      return reply("❌ Initial wait must be 0-120 seconds. Example: " + prefix + "autoreply wait 10");
+    }
+    store.update({ initialDelaySeconds: seconds });
+    return reply("✅ Auto Reply initial wait set to " + seconds + " second(s).");
   }
 
   if (sub === "delay") {
