@@ -2190,9 +2190,15 @@ if (!jc && it.message?.stickerMessage) {
         if (!ju && !jj.startsWith(jt)) {
           continue;
         }
-        const jv = ju ? jj.trim().split(/\s+/) : jj.slice(jt.length).trim().split(/\s+/);
-        const jw = jv.slice();
-        const jx = (jw.shift() || "").toLowerCase();
+        const commandText = ju ? jj.trim() : jj.slice(jt.length).trim();
+        const jv = commandText.split(/\s+/);
+        let jw = jv.slice(1);
+        const jx = (jv[0] || "").toLowerCase();
+        if (jx === "anticallmsg") {
+          const commandMatch = commandText.match(/^\S+/);
+          const messageText = commandMatch ? commandText.slice(commandMatch[0].length).trimStart() : "";
+          jw = messageText ? [messageText] : [];
+        }
         if (!jx) {
           continue;
         }
