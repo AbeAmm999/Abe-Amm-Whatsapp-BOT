@@ -16,7 +16,10 @@ module.exports = async ctx => {
     if (!Number.isSafeInteger(number) || number < 1 || !value) {
       return reply("❌ Provide a valid slot number and content.");
     }
-    if (kind === "time") {\n      if (!store.setSlotTime(number, value)) return reply("❌ Invalid time. Use HH:MM-HH:MM, for example 09:00-17:00.");\n      return reply("✅ Auto Reply custom" + number + " time saved: " + value + ".");\n    }\n    if (kind === "message") {
+    if (kind === "time") {
+      if (!store.setSlotTime(number, value)) return reply("❌ Invalid time. Use HH:MM-HH:MM, for example 09:00-17:00.");
+      return reply("✅ Auto Reply custom" + number + " time saved: " + value + ".");
+    }\n    if (kind === "message") {
       store.setSlot(number, "message", value);
       return reply("✅ Auto Reply message" + number + " saved.");
     }
