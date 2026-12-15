@@ -7,7 +7,7 @@ module.exports = async ctx => {
   const raw = String(body || "").trim();
   const prefixText = prefix && prefix !== "none" ? prefix : "";
   const commandBody = (prefixText && raw.startsWith(prefixText) ? raw.slice(prefixText.length) : raw).trim();
-  const match = commandBody.match(/^autoreply\s+(message|custom)(\d+)\s+([\s\S]+)$/i);
+  const match = commandBody.match(/^autoreply\s+(message|custom|time)(\d+)\s+([\s\S]+)$/i);
 
   if (match) {
     const kind = match[1].toLowerCase();
@@ -15,6 +15,10 @@ module.exports = async ctx => {
     const value = match[3].trim();
     if (!Number.isSafeInteger(number) || number < 1 || !value) {
       return reply("❌ Provide a valid slot number and content.");
+    }
+    if (kind === "time") {
+      if (!store.setSlotTime(number, value)) return reply("❌ Invalid time. Use HH:MM-HH:MM, for example 09:00-17:00.");
+      return reply("✅ Auto Reply custom" + number + " time saved: " + value + ".");
     }
     if (kind === "message") {
       store.setSlot(number, "message", value);
@@ -34,7 +38,8 @@ module.exports = async ctx => {
     const slots = Object.entries(data.slots).sort((a, b) => Number(a[0]) - Number(b[0]));
     const lines = slots.map(([number, slot]) =>
       "• Slot " + number + ": " + (slot.message ? "message ✓" : "message —") +
-      " | " + (slot.keywords?.length ? slot.keywords.join(", ") : "no keywords")
+      " | " + (slot.keywords?.length ? slot.keywords.join(", ") : "no keywords") +
+      " | Time: " + (slot.time || "24 hours")
     );
     return reply(
       "🤖 *AUTO REPLY SETTINGS*\n" +
@@ -45,6 +50,7 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply on / off\n" +
       "• " + prefix + "autoreply message1 <text>\n" +
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
+      "• " + prefix + "autoreply time1 09:00-17:00\n" +
       "• " + prefix + "autoreply delete1\n" +
       "• " + prefix + "autoreply dms / groups\n" +
       "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
