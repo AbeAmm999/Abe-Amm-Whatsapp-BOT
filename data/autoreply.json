@@ -4,35 +4,51 @@
   "selectedChats": [],
   "slots": {
     "1": {
-      "message": "ONLINE ORDER ? ✅\n\nSila Tekan Untuk Buat Order Biskita 🛒\n\n- ( NASI KATOK 3 ABDUL👇 ):\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
-      "keywords": ["order", "booking", "oder", "tapau"],
-      "time": "7am - 4 pm",
-      "enabled": true
+      "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
+      "keywords": [
+        "order",
+        "booking",
+        "oder",
+        "tapau"
+      ],
+      "time": "7am - 4 pm"
     },
     "2": {
-      "message": "⏳ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 💙",
-      "keywords": ["*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"],
-      "time": "7am-4.30pm",
-      "enabled": true
+      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
+      "keywords": [
+        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
+      ],
+      "time": "7am-4.30pm"
     },
     "3": {
-      "message": "وعليكم السلام",
-      "keywords": ["salam", "assalam", "assalammualaikum", "slm", "askum", "السلام عليكم"],
-      "time": "",
-      "enabled": true
+      "message": "وَعَلَيْكُمُ السَّلَام",
+      "keywords": [
+        "salam",
+        "assalam",
+        "assalammualaikum",
+        "slm",
+        "askum",
+        "السَّلَامُ عَلَيْكُمْ"
+      ],
+      "time": ""
     },
     "4": {
-      "message": "Yes! We're Open!\n\n🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday - Thursday: 9:30 AM - 4:00 PM\nFriday: 9:30 AM - 11:50 AM\nSaturday: 9:30 AM - 4:00 PM\nSunday: 10:30 AM - 1:30 PM\n\n📍 TELISAI\nMonday - Saturday: 9:30 AM - 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
-      "keywords": ["open?", "buka?"],
-      "time": "8am-4.30pm",
-      "enabled": true
+      "message": "Yes! We're Open!\n\n🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "keywords": [
+        "open?",
+        "buka?"
+      ],
+      "time": "8am-4.30pm"
     },
     "5": {
-      "message": "🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday - Thursday: 9:30 AM - 4:00 PM\nFriday: 9:30 AM - 11:50 AM\nSaturday: 9:30 AM - 4:00 PM\nSunday: 10:30 AM - 1:30 PM\n\n📍 TELISAI\nMonday - Saturday: 9:30 AM - 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
-      "keywords": ["open", "buka", "masih open", "masih buka"],
-      "time": "5pm-6am",
-      "enabled": true
+      "message": "🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "keywords": [
+        "open",
+        "buka",
+        "masih open",
+        "masih buka"
+      ],
+      "time": "5pm-6am"
     }
-  },
-  "lastSent": {}
+  }
 }
