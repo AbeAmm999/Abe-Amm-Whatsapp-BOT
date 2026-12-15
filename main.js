@@ -2011,7 +2011,10 @@ if (!jc && it.message?.stickerMessage) {
             const nv = nu.toLowerCase();
             const nw = nt(nv);
             if (nw && dw[nw]) {
-              const nx = jj.trim().split(/\s+/).slice(1);
+              const trimmedCommand = jj.trim();
+              const nx = nw === "anticallmsg"
+                ? [trimmedCommand.slice(nu.length).trimStart()].filter(Boolean)
+                : trimmedCommand.split(/\s+/).slice(1);
               const ny = {
                 sock: dv,
                 msg: it,
