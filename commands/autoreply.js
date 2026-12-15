@@ -41,7 +41,7 @@ module.exports = async ctx => {
       return text.length > 45 ? text.slice(0, 42) + "..." : text;
     };
     const lines = slots.map(([number, slot]) =>
-      "• Slot " + number + "\n" +
+      "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\n" +
       "  Message: " + (slot.message ? preview(slot.message) : "—") + "\n" +
       "  Keywords: " + (slot.keywords?.length ? slot.keywords.join(", ") : "—") + "\n" +
       "  Time: " + (slot.time || "24 hours")
@@ -62,11 +62,21 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply message1 <text>\n" +
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
       "• " + prefix + "autoreply time1 7am-4pm\n" +
+      "• " + prefix + "autoreply slot1 on / off\n" +
       "• " + prefix + "autoreply delete1\n" +
       "• " + prefix + "autoreply dms / groups\n" +
       "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
       "• " + prefix + "autoreply add [jid] / remove [jid] / chats"
     );
+  }
+
+  const slotToggleMatch = sub.match(/^slot(\d+)$/);
+  if (slotToggleMatch && (value.toLowerCase() === "on" || value.toLowerCase() === "off")) {
+    const number = Number(slotToggleMatch[1]);
+    if (!Number.isSafeInteger(number) || number < 1) return reply("❌ Invalid slot number.");
+    const enabled = value.toLowerCase() === "on";
+    if (!store.setSlotEnabled(number, enabled)) return reply("⚠️ Slot " + number + " not found. Configure it first.");
+    return reply("✅ Auto Reply Slot " + number + " " + (enabled ? "ON" : "OFF") + ".");
   }
 
   if (sub === "on" || sub === "off") {
