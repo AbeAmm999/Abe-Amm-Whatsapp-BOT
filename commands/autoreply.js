@@ -17,7 +17,7 @@ module.exports = async ctx => {
       return reply("❌ Provide a valid slot number and content.");
     }
     if (kind === "time") {
-      if (!store.setSlotTime(number, value)) return reply("❌ Invalid time. Use HH:MM-HH:MM, for example 09:00-17:00.");
+      if (!store.setSlotTime(number, value)) return reply("❌ Invalid time. Use AM/PM, for example 9:00 AM - 5:00 PM.");
       return reply("✅ Auto Reply custom" + number + " time saved: " + value + ".");
     }
     if (kind === "message") {
@@ -50,7 +50,7 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply on / off\n" +
       "• " + prefix + "autoreply message1 <text>\n" +
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
-      "• " + prefix + "autoreply time1 09:00-17:00\n" +
+      "• " + prefix + "autoreply time1 9:00 AM - 5:00 PM\n" +
       "• " + prefix + "autoreply delete1\n" +
       "• " + prefix + "autoreply dms / groups\n" +
       "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
