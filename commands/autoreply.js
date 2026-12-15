@@ -36,17 +36,26 @@ module.exports = async ctx => {
 
   if (!sub || sub === "settings" || sub === "list") {
     const slots = Object.entries(data.slots).sort((a, b) => Number(a[0]) - Number(b[0]));
+    const preview = value => String(value || "").trim().split(/\\s+/).slice(0, 3).join(" ") +
+      (String(value || "").trim().split(/\\s+/).length > 3 ? "..." : "");
     const lines = slots.map(([number, slot]) =>
-      "• Slot " + number + ": " + (slot.message ? "message ✓" : "message —") +
-      " | " + (slot.keywords?.length ? slot.keywords.join(", ") : "no keywords") +
+      "• Slot " + number + ": " + (slot.message ? "message: " + preview(slot.message) : "message —") +
+      " | " + (slot.keywords?.length ? preview(slot.keywords.join(", ")) : "no keywords") +
       " | Time: " + (slot.time || "24 hours")
     );
+    const modeLabel = {
+      dms: "DMS (private chats)",
+      groups: "GROUPS (group chats)",
+      "selected-dms": "SELECTED DMS",
+      "selected-groups": "SELECTED GROUPS"
+    }[data.mode] || String(data.mode).toUpperCase();
     return reply(
-      "🤖 *AUTO REPLY SETTINGS*\n" +
-      "Status: " + (data.enabled ? "ON" : "OFF") + "\n" +
-      "Mode: " + data.mode.toUpperCase() + "\n\n" +
-      (lines.length ? lines.join("\n") : "No slots configured.") +
-      "\n\nCommands:\n" +
+      "🤖 *AUTO REPLY SETTINGS*\\n" +
+      "Status: " + (data.enabled ? "ON" : "OFF") + " — " + (data.enabled ? "Auto Reply active" : "Auto Reply inactive") + "\\n" +
+      "Mode: " + modeLabel + "\\n" +
+      "_Status is the main ON/OFF switch. Mode chooses where replies work._\\n\\n" +
+      (lines.length ? lines.join("\\n") : "No slots configured.") +
+      "\\n\\nCommands:\\n" +
       "• " + prefix + "autoreply on / off\n" +
       "• " + prefix + "autoreply message1 <text>\n" +
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
