@@ -55,7 +55,8 @@ module.exports = async ctx => {
     return reply(
       "🤖 *AUTO REPLY SETTINGS*\n" +
       "Status: " + (data.enabled ? "ON" : "OFF") + "\n" +
-      "Mode: " + modeLabel + "\n\n" +
+      "Mode: " + modeLabel + "\n" +
+      "Reply delay: " + (Number(data.delaySeconds) || 0) + " sec\n\n" +
       (lines.length ? lines.join("\n\n") : "No slots configured.") +
       "\n\n*COMMANDS*\n" +
       "• " + prefix + "autoreply on / off\n" +
@@ -63,6 +64,7 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
       "• " + prefix + "autoreply time1 7am-4pm\n" +
       "• " + prefix + "autoreply slot1 on / off\n" +
+      "• " + prefix + "autoreply delay 2\n" +
       "• " + prefix + "autoreply delete1\n" +
       "• " + prefix + "autoreply dms / groups\n" +
       "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
@@ -77,6 +79,15 @@ module.exports = async ctx => {
     const enabled = value.toLowerCase() === "on";
     if (!store.setSlotEnabled(number, enabled)) return reply("⚠️ Slot " + number + " not found. Configure it first.");
     return reply("✅ Auto Reply Slot " + number + " " + (enabled ? "ON" : "OFF") + ".");
+  }
+
+  if (sub === "delay") {
+    const seconds = Number(value);
+    if (!Number.isFinite(seconds) || !Number.isInteger(seconds) || seconds < 0 || seconds > 60) {
+      return reply("❌ Set delay from 0 to 60 seconds. Example: " + prefix + "autoreply delay 2");
+    }
+    store.update({ delaySeconds: seconds });
+    return reply("✅ Auto Reply delay set to " + seconds + " second(s).");
   }
 
   if (sub === "on" || sub === "off") {
