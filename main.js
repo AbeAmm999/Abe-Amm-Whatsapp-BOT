@@ -1641,7 +1641,7 @@ if (!jc && it.message?.stickerMessage) {
           if (!isCommandText) {
             try {
               await require("./lib/autoReplyStore")
-                .handleIncoming(dv, iu, jj, jd, jc);
+                .handleIncoming(dv, iu, jj, jd, jc, jb);
             } catch (autoReplyError) {
               logger.error("[AUTO REPLY] " + (autoReplyError?.message || autoReplyError));
             }
