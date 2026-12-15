@@ -41,7 +41,7 @@ module.exports = async ctx => {
       return text.length > 45 ? text.slice(0, 42) + "..." : text;
     };
     const lines = slots.map(([number, slot]) =>
-      "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\\n" +
+      "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\n" +
       "  Message: " + (slot.message ? preview(slot.message) : "—") + "\n" +
       "  Keywords: " + (slot.keywords?.length ? slot.keywords.join(", ") : "—") + "\n" +
       "  Time: " + (slot.time || "24 hours")
@@ -70,7 +70,7 @@ module.exports = async ctx => {
     );
   }
 
-  const slotToggleMatch = sub.match(/^slot(\\d+)$/);
+  const slotToggleMatch = sub.match(/^slot(\d+)$/);
   if (slotToggleMatch && (value.toLowerCase() === "on" || value.toLowerCase() === "off")) {
     const number = Number(slotToggleMatch[1]);
     if (!Number.isSafeInteger(number) || number < 1) return reply("❌ Invalid slot number.");
