@@ -1634,7 +1634,7 @@ if (!jc && it.message?.stickerMessage) {
         const jm = getMentions(it);
         if (!jc && jj && iu !== "status@broadcast") {
           const prefixForAutoReply = getPrefix();
-          const firstWord = jj.trim().split(/\\s+/)[0].toLowerCase();
+          const firstWord = jj.trim().split(/\s+/)[0].toLowerCase();
           const isCommandText = prefixForAutoReply && prefixForAutoReply !== "none"
             ? jj.trim().startsWith(prefixForAutoReply)
             : Boolean(dw[firstWord]);
