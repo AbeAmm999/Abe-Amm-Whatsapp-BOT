@@ -68,8 +68,12 @@ module.exports = async ctx => {
     }
     const keywords = value.split(",").map(item => item.trim().toLocaleLowerCase()).filter(Boolean);
     if (!keywords.length) return reply("❌ Add at least one keyword, separated by commas.");
-    store.setSlot(number, "keywords", [...new Set(keywords)]);
-    return reply("✅ Auto Reply custom" + number + " saved with " + new Set(keywords).size + " keyword(s).");
+    const currentSlot = store.read().slots[String(number)] || {};
+    const existingKeywords = Array.isArray(currentSlot.keywords) ? currentSlot.keywords : [];
+    const mergedKeywords = [...new Set([...existingKeywords, ...keywords].map(item => String(item).trim().toLocaleLowerCase()).filter(Boolean))];
+    store.setSlot(number, "keywords", mergedKeywords);
+    const addedCount = mergedKeywords.length - new Set(existingKeywords.map(item => String(item).trim().toLocaleLowerCase()).filter(Boolean)).size;
+    return reply("✅ Auto Reply custom" + number + " updated. Added " + addedCount + " new keyword(s); existing keywords were kept.");
   }
 
   const sub = String(args[0] || "").toLowerCase();
