@@ -44,6 +44,19 @@
         "masih buka"
       ],
       "time": "24 hours"
+    },
+    "5": {
+      "message": "════════════════════\n\n🏦 Bruneian Bank 🏦\n\n🏧 : BAIDURI BANK\n🔢 : 0500117740828\n✨ : Mirul Maurer Etp.\n\n🏧 : BIBD BANK ( TAP 2 PAY )\n🔢 : Only accept pay by card 💳 \n( Min. Order $5.00+ & 2% Charged )\n( Online Transfer Not Available )\n\n════════════════════\n\n🏦Malaysian Bank 🏦\n\n🏧 : E-Wallet\n🔢 : 100185231985\n( RATE : $1.00 BND - RM 4.00 )\n\n════════════════════\nSEND SCREENSHOT AFTER PAYMENT\n════════════════════",
+      "keywords": [
+        "payment",
+        "transfer",
+        "transper",
+        "banking",
+        "bank in",
+        "bank-in"
+      ],
+      "time": "24 hours",
+      "enabled": true
     }
   },
   "initialDelaySeconds": 3,

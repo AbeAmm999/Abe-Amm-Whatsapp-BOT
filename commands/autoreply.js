@@ -7,6 +7,48 @@ module.exports = async ctx => {
   const raw = String(body || "").trim();
   const prefixText = prefix && prefix !== "none" ? prefix : "";
   const commandBody = (prefixText && raw.startsWith(prefixText) ? raw.slice(prefixText.length) : raw).trim();
+  const slotConfigMatch = commandBody.match(/^autoreply\s+slot(\d+)\s*(?:\r?\n|$)([\s\S]*)$/i);
+  if (slotConfigMatch) {
+    const number = Number(slotConfigMatch[1]);
+    const lines = slotConfigMatch[2].split(/\r?\n/);
+    const fields = {};
+    let currentField = null;
+    for (const line of lines) {
+      const fieldMatch = line.match(/^\s*(Message|Keywords|Time)\s*:\s*(.*)$/i);
+      if (fieldMatch) {
+        currentField = fieldMatch[1].toLowerCase();
+        fields[currentField] = fieldMatch[2];
+      } else if (currentField) {
+        fields[currentField] += (fields[currentField] ? "\n" : "") + line;
+      } else if (line.trim()) {
+        return reply("❌ Invalid format. Use Message :, Keywords :, and Time : on separate lines.");
+      }
+    }
+
+    const patch = {};
+    if (Object.prototype.hasOwnProperty.call(fields, "message") && fields.message.trim()) {
+      patch.message = fields.message.trim();
+    }
+    if (Object.prototype.hasOwnProperty.call(fields, "keywords") && fields.keywords.trim()) {
+      const keywords = fields.keywords.split(",").map(item => item.trim().toLocaleLowerCase()).filter(Boolean);
+      if (keywords.length) patch.keywords = [...new Set(keywords)];
+    }
+    if (Object.prototype.hasOwnProperty.call(fields, "time") && fields.time.trim()) {
+      const time = fields.time.trim().replace(/\s+/g, " ");
+      if (!store.isValidSlotTime(time)) {
+        return reply("❌ Invalid time. Use 24 hours or a range such as 7am-4.30pm.");
+      }
+      patch.time = time;
+    }
+    if (!Object.keys(patch).length) {
+      return reply("❌ No values provided. Fill in at least one field.");
+    }
+    if (!store.setSlotConfig(number, patch)) {
+      return reply("❌ Could not save slot settings. Check the slot number and time.");
+    }
+    return reply("✅ Auto Reply Slot " + number + " updated: " + Object.keys(patch).join(", ") + ". Any omitted or blank field was left unchanged.");
+  }
+
   const match = commandBody.match(/^autoreply\s+(message|custom|time)(\d+)\s+([\s\S]+)$/i);
 
   if (match) {
