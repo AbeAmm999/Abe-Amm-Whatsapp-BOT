@@ -8,7 +8,7 @@
       "keywords": [
         "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
       ],
-      "time": "7am-4.30pm"
+      "time": "24 hours"
     },
     "2": {
       "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
@@ -21,11 +21,11 @@
         "tapau",
         "oder"
       ],
-      "time": "24 hours",
+      "time": "6am-4pm",
       "enabled": true
     },
     "3": {
-      "message": "🔴  *SOLD OUT FOR TODAY!*\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\n\nSee you again soon! 🙏🏻",
+      "message": "🔴 SOLD OUT FOR TODAY!\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\nSee you again soon! 🙏🏻\n\nBUSINESS HOURS :\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
       "keywords": [
         "order",
         "ordering",
@@ -33,9 +33,13 @@
         "booking",
         "buking",
         "tapau",
-        "oder"
+        "oder",
+        "open",
+        "buka",
+        "masih open",
+        "masih buka"
       ],
-      "time": "24 hours",
+      "time": "4pm-6am",
       "enabled": false
     },
     "4": {
@@ -51,14 +55,15 @@
       "time": ""
     },
     "5": {
-      "message": "🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "message": "Yes! We Open Today!\n\n🍗NASI KATOK 3 ABDUL🍗\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
       "keywords": [
         "open",
         "buka",
         "masih open",
         "masih buka"
       ],
-      "time": "24 hours"
+      "time": "6am-4pm",
+      "enabled": true
     },
     "6": {
       "message": "════════════════════\n\n🏦 Bruneian Bank 🏦\n\n🏧 : BAIDURI BANK\n🔢 : 0500117740828\n✨ : Mirul Maurer Etp.\n\n🏧 : BIBD BANK ( TAP 2 PAY )\n🔢 : Only accept pay by card 💳 \n( Min. Order $5.00+ & 2% Charged )\n( Online Transfer Not Available )\n\n════════════════════\n\n🏦Malaysian Bank 🏦\n\n🏧 : E-Wallet\n🔢 : 100185231985\n( RATE : $1.00 BND - RM 4.00 )\n\n════════════════════\nSEND SCREENSHOT AFTER PAYMENT\n════════════════════",
@@ -75,5 +80,38 @@
     }
   },
   "initialDelaySeconds": 3,
-  "delaySeconds": 3
+  "delaySeconds": 3,
+  "weeklyAutoSchedule": {
+    "timezone": "Asia/Brunei",
+    "days": {
+      "monday": {
+        "daytime": "6:00 AM-4:00 PM",
+        "closing": "4:00 PM-6:00 AM"
+      },
+      "tuesday": {
+        "daytime": "6:00 AM-4:00 PM",
+        "closing": "4:00 PM-6:00 AM"
+      },
+      "wednesday": {
+        "daytime": "6:00 AM-4:00 PM",
+        "closing": "4:00 PM-6:00 AM"
+      },
+      "thursday": {
+        "daytime": "6:00 AM-4:00 PM",
+        "closing": "4:00 PM-6:00 AM"
+      },
+      "friday": {
+        "daytime": "6:00 AM-11:30 AM",
+        "closing": "11:30 AM-6:00 AM"
+      },
+      "saturday": {
+        "daytime": "6:00 AM-4:00 PM",
+        "closing": "4:00 PM-6:00 AM"
+      },
+      "sunday": {
+        "daytime": "6:00 AM-1:30 PM",
+        "closing": "1:30 PM-6:00 AM"
+      }
+    }
+  }
 }
