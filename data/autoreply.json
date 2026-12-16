@@ -8,12 +8,17 @@
       "keywords": [
         "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
       ],
-      "time": "7am - 4 pm"
+      "time": "7am-4.30pm"
     },
     "2": {
-      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
-      "keywords": [],
-      "time": "7am-4.30pm"
+      "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
+      "keywords": [
+        "order",
+        "booking",
+        "oder",
+        "tapau"
+      ],
+      "time": "7am - 4 pm"
     },
     "3": {
       "message": "وَعَلَيْكُمُ السَّلَام",
