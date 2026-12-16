@@ -5,14 +5,14 @@
   "slots": {
     "1": {
       "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
-      "keywords": [],
+      "keywords": [
+        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
+      ],
       "time": "7am - 4 pm"
     },
     "2": {
       "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
-      "keywords": [
-        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
-      ],
+      "keywords": [],
       "time": "7am-4.30pm"
     },
     "3": {
