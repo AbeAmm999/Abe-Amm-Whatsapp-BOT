@@ -1632,6 +1632,7 @@ if (!jc && it.message?.stickerMessage) {
         const jk = getMsgType(it);
         const jl = getQuoted(it);
         const jm = getMentions(it);
+        let autoReplyHandled = false;
         if (!jc && jj && iu !== "status@broadcast") {
           const prefixForAutoReply = getPrefix();
           const firstWord = jj.trim().split(/\s+/)[0].toLowerCase();
@@ -1640,7 +1641,7 @@ if (!jc && it.message?.stickerMessage) {
             : Boolean(dw[firstWord]);
           if (!isCommandText) {
             try {
-              await require("./lib/autoReplyStore")
+              autoReplyHandled = await require("./lib/autoReplyStore")
                 .handleIncoming(dv, iu, jj, jd, jc, jb);
             } catch (autoReplyError) {
               logger.error("[AUTO REPLY] " + (autoReplyError?.message || autoReplyError));
@@ -2181,7 +2182,7 @@ if (!jc && it.message?.stickerMessage) {
           quoted: jl,
           mentions: jm
         };
-        const js = await jq(jr);
+        const js = autoReplyHandled ? false : await jq(jr);
         if (js) {
           continue;
         }
