@@ -33,14 +33,6 @@
       "time": ""
     },
     "4": {
-      "message": "Yes! We're Open!\n\n🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
-      "keywords": [
-        "open",
-        "buka"
-      ],
-      "time": "8am-4.30pm"
-    },
-    "5": {
       "message": "🍗 NASI KATOK 3 ABDUL – BUSINESS HOURS\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
       "keywords": [
         "open",
@@ -51,6 +43,6 @@
       "time": "24 hours"
     }
   },
-  "initialDelaySeconds": 5,
-  "delaySeconds": 5
+  "initialDelaySeconds": 3,
+  "delaySeconds": 3
 }
