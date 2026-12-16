@@ -4,13 +4,8 @@
   "selectedChats": [],
   "slots": {
     "1": {
-      "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
-      "keywords": [
-        "order",
-        "booking",
-        "oder",
-        "tapau"
-      ],
+      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
+      "keywords": [],
       "time": "7am - 4 pm"
     },
     "2": {
