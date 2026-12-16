@@ -68,7 +68,7 @@ module.exports = async ctx => {
       "• " + prefix + "autoreply on / off\n" +
       "• " + prefix + "autoreply message1 <text>\n" +
       "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
-      "• " + prefix + "autoreply time1 7am-4pm\n" +
+      "• " + prefix + "autoreply time1 7am-4pm / 24 hours\n" +
       "• " + prefix + "autoreply slot1 on / off\n" +
       "• " + prefix + "autoreply delay 5\n" +
       "• " + prefix + "autoreply wait 10\n" +
