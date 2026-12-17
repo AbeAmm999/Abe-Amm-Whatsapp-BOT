@@ -48,11 +48,11 @@ module.exports = async ctx => {
     return reply("✅ Auto Reply Slot " + number + " updated: " + Object.keys(patch).join(", ") + ". Any omitted or blank field was left unchanged.");
   }
 
-  if (/^autoreply\\s+custom\\d+\\b/i.test(commandBody)) {
+  if (/^autoreply\s+custom\d+\b/i.test(commandBody)) {
     return reply("❌ Manual keywords have been removed. AutoReply uses Multilingual Intent Detection.");
   }
 
-  const match = commandBody.match(/^autoreply\\s+(message|time)(\\d+)\\s+([\\s\\S]+)$/i);
+  const match = commandBody.match(/^autoreply\s+(message|time)(\d+)\s+([\s\S]+)$/i);
 
   if (match) {
     const kind = match[1].toLowerCase();
