@@ -16,8 +16,8 @@ module.exports = async a => {
   } = a;
   const j = h || i && i.botName || "VANGUARD MD";
   const k = (e[0] || "").replace(/[^0-9]/g, "");
-  if (!k || k.length < 9) {
-    return g("❌ Please provide a phone number to pair, e.g. `" + f + "pair 254712345678`");
+  if (!k || k.length < 9 || k.length > 15) {
+    return g("❌ Please provide an international phone number with country code (digits only), e.g. `" + f + "pair 673XXXXXXXX`);
   }
   const l = await b.sendMessage(d, {
     text: "⏳ Requesting pair code for +" + k + "..."
