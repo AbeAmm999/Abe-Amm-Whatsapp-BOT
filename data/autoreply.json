@@ -9,13 +9,22 @@
         "salam",
         "assalam",
         "assalammualaikum",
+        "assalamualaikum",
+        "asalamualaikum",
+        "asalam",
         "slm",
         "askum",
-        "السَّلَامُ عَلَيْكُمْ",
-        "assalamualaikum",
-        "asalamualaikum"
+        "aslm",
+        "asslm",
+        "wslm",
+        "wsalam",
+        "waalaikumsalam",
+        "alaikumsalam",
+        "waalaikumussalam",
+        "wassalamualaikum",
+        "السَّلَامُ عَلَيْكُمْ"
       ],
-      "time": "",
+      "time": "24 hours",
       "enabled": true
     },
     "2": {
@@ -38,6 +47,21 @@
       "enabled": true
     },
     "4": {
+      "message": "Senarai Sambal – Nasi Katok 3 Abdul\nJenis Sambal Harga\nBiasa Manis $1.00\nTahai Biasa $1.00\nPusu Biasa $1.00\nUdang Biasa $1.00\nPadas Manis $1.00\nPadas-Padas $1.00\nLada Padi $1.20\nNota: Semua kombinasi (mix) yang menggunakan sambal Lada Padi juga berharga $1.20.",
+      "keywords": [
+        "sambal",
+        "senarai sambal",
+        "list sambal",
+        "jenis sambal",
+        "pilihan sambal",
+        "harga sambal",
+        "sambal mix",
+        "sambal lada padi"
+      ],
+      "time": "24 hours",
+      "enabled": true
+    },
+    "5": {
       "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
       "keywords": [
         "order",
@@ -46,16 +70,13 @@
         "booking",
         "buking",
         "tapau",
-        "oder"
+        "oder",
+        "pesan",
+        "memesan",
+        "pesanan"
       ],
       "time": "6am-5pm",
       "enabled": true
-    },
-    "5": {
-      "message": "",
-      "keywords": [],
-      "time": "",
-      "enabled": false
     },
     "6": {
       "message": "",
@@ -70,10 +91,24 @@
       "enabled": false
     },
     "8": {
-      "message": "",
-      "keywords": [],
-      "time": "",
-      "enabled": false
+      "message": "═══════════════\nNASI KATOK 3 ABDUL #NO.\n═══════════════\n📍 Telisai Branch\n📱 wa.me/6737141084\n═══════════════\n📍 Rimba Branch\n📱 wa.me/6738999443\n═══════════════\n📍 ------------------\n📱 ~wa.me/6738784575~\n═══════════════\n🎪 Pop Up Event Contact\n📱 wa.me/6738671124\n═══════════════",
+      "keywords": [
+        "contact",
+        "contact number",
+        "phone number",
+        "telephone",
+        "nombor telefon",
+        "nombor phone",
+        "no telefon",
+        "no tel",
+        "nombor whatsapp",
+        "whatsapp number",
+        "wa number",
+        "hubungi",
+        "hubungi kamu"
+      ],
+      "time": "24 hours",
+      "enabled": true
     },
     "9": {
       "message": "🔴 SOLD OUT FOR TODAY!\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\nSee you again soon! 🙏🏻\n\nBUSINESS HOURS :\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
