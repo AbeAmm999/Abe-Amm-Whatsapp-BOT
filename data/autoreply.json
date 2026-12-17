@@ -50,21 +50,9 @@
       "enabled": true
     },
     "5": {
-      "message": "🔴 SOLD OUT FOR TODAY!\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\nSee you again soon! 🙏🏻\n\nBUSINESS HOURS :\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
-      "keywords": [
-        "order",
-        "ordering",
-        "book",
-        "booking",
-        "buking",
-        "tapau",
-        "oder",
-        "open",
-        "buka",
-        "masih open",
-        "masih buka"
-      ],
-      "time": "5pm-6am",
+      "message": "",
+      "keywords": [],
+      "time": "",
       "enabled": false
     },
     "6": {
@@ -86,9 +74,21 @@
       "enabled": false
     },
     "9": {
-      "message": "",
-      "keywords": [],
-      "time": "",
+      "message": "🔴 SOLD OUT FOR TODAY!\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\nSee you again soon! 🙏🏻\n\nBUSINESS HOURS :\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "keywords": [
+        "order",
+        "ordering",
+        "book",
+        "booking",
+        "buking",
+        "tapau",
+        "oder",
+        "open",
+        "buka",
+        "masih open",
+        "masih buka"
+      ],
+      "time": "5pm-6am",
       "enabled": false
     },
     "10": {
