@@ -21,7 +21,7 @@
         "tapau",
         "oder"
       ],
-      "time": "6am-4pm",
+      "time": "6am-5pm",
       "enabled": true
     },
     "3": {
@@ -39,7 +39,7 @@
         "masih open",
         "masih buka"
       ],
-      "time": "4pm-6am",
+      "time": "5pm-6am",
       "enabled": false
     },
     "4": {
@@ -64,7 +64,7 @@
         "masih open",
         "masih buka"
       ],
-      "time": "6am-4pm",
+      "time": "6am-5pm",
       "enabled": true
     },
     "6": {
@@ -87,32 +87,32 @@
     "timezone": "Asia/Brunei",
     "days": {
       "monday": {
-        "daytime": "6:00 AM-4:00 PM",
-        "closing": "4:00 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "tuesday": {
-        "daytime": "6:00 AM-4:00 PM",
-        "closing": "4:00 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "wednesday": {
-        "daytime": "6:00 AM-4:00 PM",
-        "closing": "4:00 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "thursday": {
-        "daytime": "6:00 AM-4:00 PM",
-        "closing": "4:00 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "friday": {
-        "daytime": "6:00 AM-11:30 AM",
-        "closing": "11:30 AM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "saturday": {
-        "daytime": "6:00 AM-4:00 PM",
-        "closing": "4:00 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       },
       "sunday": {
-        "daytime": "6:00 AM-1:30 PM",
-        "closing": "1:30 PM-6:00 AM"
+        "daytime": "6:00 AM-5:00 PM",
+        "closing": "5:00 PM-6:00 AM"
       }
     }
   }
