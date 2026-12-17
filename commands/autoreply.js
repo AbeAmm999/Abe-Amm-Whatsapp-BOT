@@ -14,7 +14,10 @@ module.exports = async ctx => {
     const fields = {};
     let currentField = null;
     for (const line of lines) {
-      const fieldMatch = line.match(/^\s*(Message|Keywords|Time)\s*:\s*(.*)$/i);
+      if (/^\s*Keywords\s*:/i.test(line)) {
+        return reply("❌ Manual keywords have been removed. AutoReply now uses Multilingual Intent Detection.");
+      }
+      const fieldMatch = line.match(/^\s*(Message|Time)\s*:\s*(.*)$/i);
       if (fieldMatch) {
         currentField = fieldMatch[1].toLowerCase();
         fields[currentField] = fieldMatch[2];
@@ -28,10 +31,6 @@ module.exports = async ctx => {
     const patch = {};
     if (Object.prototype.hasOwnProperty.call(fields, "message") && fields.message.trim()) {
       patch.message = fields.message.trim();
-    }
-    if (Object.prototype.hasOwnProperty.call(fields, "keywords") && fields.keywords.trim()) {
-      const keywords = fields.keywords.split(",").map(item => item.trim().toLocaleLowerCase()).filter(Boolean);
-      if (keywords.length) patch.keywords = [...new Set(keywords)];
     }
     if (Object.prototype.hasOwnProperty.call(fields, "time") && fields.time.trim()) {
       const time = fields.time.trim().replace(/\s+/g, " ");
@@ -49,7 +48,7 @@ module.exports = async ctx => {
     return reply("✅ Auto Reply Slot " + number + " updated: " + Object.keys(patch).join(", ") + ". Any omitted or blank field was left unchanged.");
   }
 
-  const match = commandBody.match(/^autoreply\s+(message|custom|time)(\d+)\s+([\s\S]+)$/i);
+  const match = commandBody.match(/^autoreply\s+(message|time)(\d+)\s+([\s\S]+)$/i);
 
   if (match) {
     const kind = match[1].toLowerCase();
@@ -66,21 +65,14 @@ module.exports = async ctx => {
       store.setSlot(number, "message", value);
       return reply("✅ Auto Reply message" + number + " saved.");
     }
-    const keywords = value.split(",").map(item => item.trim().toLocaleLowerCase()).filter(Boolean);
-    if (!keywords.length) return reply("❌ Add at least one keyword, separated by commas.");
-    const currentSlot = store.read().slots[String(number)] || {};
-    const existingKeywords = Array.isArray(currentSlot.keywords) ? currentSlot.keywords : [];
-    const mergedKeywords = [...new Set([...existingKeywords, ...keywords].map(item => String(item).trim().toLocaleLowerCase()).filter(Boolean))];
-    store.setSlot(number, "keywords", mergedKeywords);
-    const addedCount = mergedKeywords.length - new Set(existingKeywords.map(item => String(item).trim().toLocaleLowerCase()).filter(Boolean)).size;
-    return reply("✅ Auto Reply custom" + number + " updated. Added " + addedCount + " new keyword(s); existing keywords were kept.");
+    return reply("❌ Manual keywords have been removed. AutoReply uses Multilingual Intent Detection.");
   }
 
   const sub = String(args[0] || "").toLowerCase();
   const value = String(args.slice(1).join(" ") || "").trim();
   if (sub === "resetall") {
     store.resetAll();
-    return reply("✅ All AutoReply settings have been reset. Status: OFF. All slots, keywords, messages, schedules, selected chats and cooldown history were cleared.");
+    return reply("✅ All AutoReply settings have been reset. Status: OFF. All slots, messages, schedules, selected chats and cooldown history were cleared.");
   }
 
   const data = store.read();
@@ -94,7 +86,6 @@ module.exports = async ctx => {
     const lines = slots.map(([number, slot]) =>
       "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\n" +
       "  Message: " + (slot.message ? preview(slot.message) : "—") + "\n" +
-      "  Keywords: " + (slot.keywords?.length ? slot.keywords.join(", ") : "—") + "\n" +
       "  Time: " + (slot.time || "24 hours")
     );
     const modeLabel = {
@@ -113,7 +104,6 @@ module.exports = async ctx => {
       "\n\n*COMMANDS*\n" +
       "• " + prefix + "autoreply on / off\n" +
       "• " + prefix + "autoreply message1 <text>\n" +
-      "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
       "• " + prefix + "autoreply time1 7am-4pm / 24 hours\n" +
       "• " + prefix + "autoreply slot1 on / off\n" +
       "• " + prefix + "autoreply delay 5\n" +
