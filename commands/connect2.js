@@ -35,8 +35,8 @@ module.exports = async e => {
     return j("❌ Multi-session mode is *SELF*. Only the master owner can add bots.");
   }
   const r = (i[0] || "").replace(/[^0-9]/g, "");
-  if (!r || r.length < 9) {
-    return j("❌ Please provide a phone number, e.g. .connect2 254712345678");
+  if (!r || r.length < 9 || r.length > 15) {
+    return j("❌ Please provide an international phone number with country code (digits only), e.g. .connect2 673XXXXXXXX");
   }
   let s = i[1]?.trim();
   if (s && !validateBotId(s)) {
