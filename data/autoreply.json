@@ -4,13 +4,6 @@
   "selectedChats": [],
   "slots": {
     "1": {
-      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
-      "keywords": [
-        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
-      ],
-      "time": "24 hours"
-    },
-    "2": {
       "message": "وَعَلَيْكُمُ السَّلَام",
       "keywords": [
         "salam",
@@ -22,7 +15,16 @@
         "assalamualaikum",
         "asalamualaikum"
       ],
-      "time": ""
+      "time": "",
+      "enabled": true
+    },
+    "2": {
+      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
+      "keywords": [
+        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
+      ],
+      "time": "24 hours",
+      "enabled": true
     },
     "3": {
       "message": "Yes! We Open Today!\n\n🍗NASI KATOK 3 ABDUL🍗\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
