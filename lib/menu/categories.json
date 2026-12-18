@@ -163,7 +163,7 @@
       "open",
       "setprefix",
       "statusemoji",
-      "togstatus",
+      "up",
       "tostatus"
     ]
   },
@@ -286,7 +286,7 @@
       "warn",
       "welcome",
       "gstatus",
-      "togstatus"
+      "up"
     ]
   },
   {
