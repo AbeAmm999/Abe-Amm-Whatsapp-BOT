@@ -186,9 +186,8 @@ module.exports = async function saveStatus(ctx) {
         });
       }
 
-      return reply(command === 'save2'
-        ? '✅ Status forwarded to owner inbox.'
-        : '✅ Status media saved successfully.');
+      if (command === 'save2') return true;
+      return reply('✅ Status media saved successfully.');
     }
 
     const text = message.conversation ||
@@ -198,9 +197,8 @@ module.exports = async function saveStatus(ctx) {
       message.documentMessage?.caption;
     if (text) {
       await sock.sendMessage(destination, { text });
-      return reply(command === 'save2'
-        ? '✅ Text status forwarded to owner inbox.'
-        : '✅ Text status saved successfully.');
+      if (command === 'save2') return true;
+      return reply('✅ Text status saved successfully.');
     }
 
     return reply('❌ Unsupported status type. Reply to a text, image, video, audio, sticker or document status.');
