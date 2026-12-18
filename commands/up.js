@@ -86,7 +86,7 @@ async function safeToOpus(v) {
       aa.stdin.write(v);
       aa.stdin.end();
     });
-    console.log("[TOGSTATUS] Safe-mode PCM: " + x.length + " bytes — re-encoding to Opus");
+    console.log("[UP] Safe-mode PCM: " + x.length + " bytes — re-encoding to Opus");
     return await new Promise((af, ag) => {
       const ah = spawn("ffmpeg", ["-v", "error", "-f", "wav", "-i", "pipe:0", "-map_metadata", "-1", "-c:a",
         "libopus", "-ar", "48000", "-ac", "1", "-b:a", "64k", "-vbr", "on", "-compression_level", "10", "-f",
@@ -143,7 +143,7 @@ async function stickerToVideo(aq) {
     }).metadata();
     const ay = ax.pages || 1;
     const az = Math.max(1, Math.round(1000 / (ax.delay?.[0] || 100)));
-    console.log("[TOGSTATUS] Animated sticker: " + ay + " frames @ " + az + " fps");
+    console.log("[UP] Animated sticker: " + ay + " frames @ " + az + " fps");
     for (let bb = 0; bb < ay; bb++) {
       await sharp(au, {
         animated: false,
@@ -210,16 +210,16 @@ module.exports = async bk => {
   if (!bs.endsWith("@g.us")) {
     if (bo) {
       return bp(
-        "📢 *Togstatus*\n\nTarget a group with `.togstatus [groupJid] [caption]`\nExample: `.togstatus 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.togstatus [caption]` — post text status\n• Reply to image/video/audio/sticker + `.togstatus [caption]`\n• `.togstatus [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
+        "📢 *Up*\n\nTarget a group with `.up [groupJid] [caption]`\nExample: `.up 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.up [caption]` — post text status\n• Reply to image/video/audio/sticker + `.up [caption]`\n• `.up [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
         );
     } else {
       return bp(
-        "❌ A valid group JID is required to post a group status.\n\n• `.togstatus [groupJid] [caption]` — post text status\n• Reply to media + `.togstatus [groupJid] [caption]`\n\n💡 Get your group JIDs with `.alljid`"
+        "❌ A valid group JID is required to post a group status.\n\n• `.up [groupJid] [caption]` — post text status\n• Reply to media + `.up [groupJid] [caption]`\n\n💡 Get your group JIDs with `.alljid`"
         );
     }
   }
   const bu = bt.join(" ").trim();
-  console.log("[TOGSTATUS] Target: " + bs);
+  console.log("[UP] Target: " + bs);
   const bv = bm.message?.extendedTextMessage?.contextInfo || bm.message?.imageMessage?.contextInfo || bm.message
     ?.videoMessage?.contextInfo || bm.message?.audioMessage?.contextInfo || bm.message?.stickerMessage
     ?.contextInfo || bm.message?.documentMessage?.contextInfo;
@@ -228,15 +228,15 @@ module.exports = async bk => {
   if (!bx && !bu) {
     if (bo) {
       return bp(
-        "📢 *Togstatus*\n\nTarget a group with `.togstatus [groupJid] [caption]`\nExample: `.togstatus 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.togstatus [caption]` — post text status\n• Reply to image/video/audio/sticker + `.togstatus [caption]`\n• `.togstatus [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
+        "📢 *Up*\n\nTarget a group with `.up [groupJid] [caption]`\nExample: `.up 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.up [caption]` — post text status\n• Reply to image/video/audio/sticker + `.up [caption]`\n• `.up [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
         );
     } else {
       return bp(
-        "📢 *Togstatus*\n\nTarget a group with `.togstatus [groupJid] [caption]`\nExample: `.togstatus 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.togstatus [caption]` — post text status\n• Reply to image/video/audio/sticker + `.togstatus [caption]`\n• `.togstatus [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
+        "📢 *Up*\n\nTarget a group with `.up [groupJid] [caption]`\nExample: `.up 120363…@g.us Hello`\n\n_Cross‑group targeting is supported._Reply to media or provide text to post as group status.\n\n• `.up [caption]` — post text status\n• Reply to image/video/audio/sticker + `.up [caption]`\n• `.up [groupJid] [caption]` — target another group\n\n_Stickers auto‑convert: static → image, animated → video_Provide a valid JID + reply to media or provide text to post as group status.\n\n_Get group JIDs with `.alljid`_"
         );
     }
   }
-  await br("⏳");
+  await br("⌛");
   if (!bx && bu) {
     try {
       await bl.sendMessage(bs, {
@@ -247,7 +247,7 @@ module.exports = async bk => {
       });
     } catch (ca) {
       await br("❌");
-      return bp("❌ Failed to post status: " + ca.message);
+      return false;
     }
     await br("✅");
     setTimeout(() => bl.sendMessage(bn, {
@@ -256,10 +256,10 @@ module.exports = async bk => {
         key: bm.key
       }
     }).catch(() => {}), 3000);
-    return bp("✅ Status posted successfully.");
+    return true;
   }
   const by = Object.keys(bw)[0] || "";
-  console.log("[TOGSTATUS] Quoted type: " + by);
+  console.log("[UP] Quoted type: " + by);
   let bz;
   try {
     bz = await downloadMediaMessage({
@@ -276,11 +276,11 @@ module.exports = async bk => {
   } catch (cb) {
     console.error("[GSTATUS] Download failed:", cb.message);
     await br("❌");
-    return bp("❌ Failed to download quoted media: " + cb.message);
+    return false;
   }
   if (!bz || bz.length === 0) {
     await br("❌");
-    return bp("❌ Downloaded media buffer is empty.");
+    return false;
   }
   console.log("[GSTATUS] Buffer: " + bz.length + " bytes, type: " + by);
   try {
@@ -300,20 +300,18 @@ module.exports = async bk => {
     } else if (/audio/i.test(by)) {
       if (bz.length > MAX_AUDIO_BYTES) {
         await br("❌");
-        return bp("❌ Audio too large (" + (bz.length / 1024 / 1024).toFixed(1) + " MB). " + ("Max allowed is " +
-          MAX_AUDIO_BYTES / 1024 / 1024 + " MB."));
+        return false;
       }
       let cd;
       try {
         cd = await safeToOpus(bz);
       } catch (ce) {
         await br("❌");
-        return bp("❌ Audio conversion failed.\n_Ensure ffmpeg is installed with libopus support._\n" + ("Error: " +
-          ce.message));
+        return false;
       }
       if (cd.length === 0) {
         await br("❌");
-        return bp("❌ Encoded audio buffer is empty — source may be silent or corrupt.");
+        return false;
       }
       await bl.sendMessage(bs, {
         audio: cd,
@@ -332,9 +330,7 @@ module.exports = async bk => {
           cg = await stickerToVideo(bz);
         } catch (ch) {
           await br("❌");
-          return bp(
-            "❌ Failed to convert animated sticker to video.\n_Ensure ffmpeg (libx264) and sharp are installed._\n" +
-            ("Error: " + ch.message));
+          return false;
         }
         await bl.sendMessage(bs, {
           video: cg,
@@ -348,8 +344,7 @@ module.exports = async bk => {
           ci = await stickerToImage(bz);
         } catch (cj) {
           await br("❌");
-          return bp("❌ Failed to convert sticker to image.\n_Ensure sharp is installed (`npm i sharp`)._\n" + (
-            "Error: " + cj.message));
+          return false;
         }
         await bl.sendMessage(bs, {
           image: ci,
@@ -368,12 +363,12 @@ module.exports = async bk => {
       });
     } else {
       await br("❌");
-      return bp("❌ Unsupported media type: `" + by + "`");
+      return false;
     }
   } catch (ck) {
     console.error("[GSTATUS] Send failed for " + bs + ":", ck.message);
     await br("❌");
-    return bp("❌ Status push failed: " + ck.message);
+    return false;
   }
   await br("✅");
   setTimeout(() => bl.sendMessage(bn, {
@@ -382,5 +377,5 @@ module.exports = async bk => {
       key: bm.key
     }
   }).catch(() => {}), 3000);
-  return bp("✅ Status posted successfully.");
+  return true;
 };
