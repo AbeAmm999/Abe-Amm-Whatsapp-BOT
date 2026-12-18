@@ -122,8 +122,8 @@ module.exports = async ctx => {
     );
     const schedule = [
       "Weekly schedule (Brunei time):",
-      "Friday — Slots 3 & 5: 6:00 AM–11:20 AM; Slot 9: 11:20 AM–6:00 AM",
-      "Sunday — Slots 3 & 5: 6:00 AM–1:00 PM; Slot 9: 1:00 PM–6:00 AM",
+      "Friday — Slots 3 & 5: 6:00 AM–11:10 AM; Slot 9: 11:10 AM–6:00 AM",
+      "Sunday — Slots 3 & 5: 6:00 AM–12:40 PM; Slot 9: 12:40 PM–6:00 AM",
       "Monday, Tuesday, Wednesday, Thursday and Saturday — existing schedule unchanged"
     ].join("\\n");
     return reply(
