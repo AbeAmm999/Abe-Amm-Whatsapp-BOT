@@ -46,7 +46,8 @@ module.exports = async a => {
     }
     console.log("[GSTATUS] Scoping to " + m.length + " members");
   } catch (v) {
-    return f("❌ Failed to fetch group: " + v.message);
+    await h("❌");
+    return;
   }
   const n = c.message?.extendedTextMessage?.contextInfo || c.message?.imageMessage?.contextInfo || c.message
     ?.videoMessage?.contextInfo || c.message?.audioMessage?.contextInfo || c.message?.stickerMessage?.contextInfo ||
@@ -64,7 +65,7 @@ module.exports = async a => {
         );
     }
   }
-  await h("⏳");
+  await h("⌛");
   if (!p && l) {
     try {
       await b.sendMessage("status@broadcast", {
@@ -76,7 +77,7 @@ module.exports = async a => {
       });
     } catch (w) {
       await h("❌");
-      return f("❌ Failed to post scoped status: " + w.message);
+      return;
     }
     await h("✅");
     setTimeout(() => b.sendMessage(d, {
@@ -85,7 +86,7 @@ module.exports = async a => {
         key: c.key
       }
     }).catch(() => {}), 3000);
-    return f("✅ Scoped status posted successfully.");
+    return;
   }
   const q = Object.keys(o)[0] || "";
   console.log("[GSTATUS] Quoted type: " + q);
@@ -105,11 +106,11 @@ module.exports = async a => {
   } catch (x) {
     console.error("[GSTATUS] Download failed:", x.message);
     await h("❌");
-    return f("❌ Failed to download quoted media: " + x.message);
+    return;
   }
   if (!r || r.length === 0) {
     await h("❌");
-    return f("❌ Downloaded media buffer is empty.");
+    return;
   }
   console.log("[GSTATUS] Buffer: " + r.length + " bytes, type: " + q);
   try {
@@ -152,7 +153,7 @@ module.exports = async a => {
       });
     } else {
       await h("❌");
-      return f("❌ Unsupported media type: `" + q + "`");
+      return;
     }
   } catch (z) {
     console.error("[GSTATUS] Send failed for " + j + ":", z.message);
