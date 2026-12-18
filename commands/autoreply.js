@@ -85,43 +85,55 @@ module.exports = async ctx => {
 
   const data = store.read();
 
-  if (!sub || sub === "settings" || sub === "list") {
-    const slots = Object.entries(data.slots).sort((a, b) => Number(a[0]) - Number(b[0]));
-    const preview = value => {
-      const text = String(value || "").trim().replace(/\s+/g, " ");
-      return text.length > 45 ? text.slice(0, 42) + "..." : text;
-    };
-    const lines = slots.map(([number, slot]) =>
-      "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\n" +
-      "  Message: " + (slot.message ? preview(slot.message) : "—") + "\n" +
-      "  Keywords: " + (slot.keywords?.length ? slot.keywords.join(", ") : "—") + "\n" +
-      "  Time: " + (slot.time || "24 hours")
+  if (!sub) {
+    return reply(
+      "🤖 *AUTO REPLY COMMAND GUIDE*\\n\\n" +
+      "• " + prefix + "autoreply on — Enable AutoReply\\n" +
+      "• " + prefix + "autoreply off — Disable AutoReply\\n" +
+      "• " + prefix + "autoreply settings — Show full settings\\n" +
+      "• " + prefix + "autoreply slot1 on / off — Toggle a slot\\n" +
+      "• " + prefix + "autoreply slot1\\nMessage: <text>\\nKeywords: <keyword, keyword>\\nTime: <6am-5pm / 24 hours> — Configure a slot\\n" +
+      "• " + prefix + "autoreply message1 <text> — Set slot message\\n" +
+      "• " + prefix + "autoreply custom1 <keyword, keyword> — Add keywords\\n" +
+      "• " + prefix + "autoreply time1 <time range> — Set slot time\\n" +
+      "• " + prefix + "autoreply delay 5 — Set delay between replies\\n" +
+      "• " + prefix + "autoreply wait 10 — Set initial reply wait\\n" +
+      "• " + prefix + "autoreply delete1 — Delete a slot\\n" +
+      "• " + prefix + "autoreply dms / groups — Set chat mode\\n" +
+      "• " + prefix + "autoreply selecteddms / selectedgroups — Set selected-chat mode\\n" +
+      "• " + prefix + "autoreply add [jid] / remove [jid] / chats — Manage selected chats\\n" +
+      "• " + prefix + "autoreply resetall — Reset all AutoReply settings"
     );
+  }
+
+  if (sub === "settings" || sub === "list") {
+    const slots = Object.entries(data.slots).sort((a, b) => Number(a[0]) - Number(b[0]));
     const modeLabel = {
       dms: "Private chats",
       groups: "Group chats",
       "selected-dms": "Selected private chats",
       "selected-groups": "Selected groups"
     }[data.mode] || String(data.mode).toUpperCase();
+    const lines = slots.map(([number, slot]) =>
+      "• Slot " + number + " [" + (slot.enabled === false ? "OFF" : "ON") + "]\\n" +
+      "  Message: " + (typeof slot.message === "string" && slot.message.length ? slot.message : "—") + "\\n" +
+      "  Keywords: " + (Array.isArray(slot.keywords) && slot.keywords.length ? slot.keywords.join(", ") : "—") + "\\n" +
+      "  Time: " + (slot.time || "24 hours")
+    );
+    const schedule = [
+      "Weekly schedule (Brunei time):",
+      "Friday — Slots 3 & 5: 6:00 AM–11:20 AM; Slot 9: 11:20 AM–6:00 AM",
+      "Sunday — Slots 3 & 5: 6:00 AM–1:00 PM; Slot 9: 1:00 PM–6:00 AM",
+      "Monday, Tuesday, Wednesday, Thursday and Saturday — existing schedule unchanged"
+    ].join("\\n");
     return reply(
-      "🤖 *AUTO REPLY SETTINGS*\n" +
-      "Status: " + (data.enabled ? "ON" : "OFF") + "\n" +
-      "Mode: " + modeLabel + "\n" +
-      "Initial reply wait: " + (Number(data.initialDelaySeconds) || 0) + " sec\n" +
-      "Between replies: " + (Number(data.delaySeconds) || 0) + " sec\n\n" +
-      (lines.length ? lines.join("\n\n") : "No slots configured.") +
-      "\n\n*COMMANDS*\n" +
-      "• " + prefix + "autoreply on / off\n" +
-      "• " + prefix + "autoreply message1 <text>\n" +
-      "• " + prefix + "autoreply custom1 <keyword, keyword>\n" +
-      "• " + prefix + "autoreply time1 7am-4pm / 24 hours\n" +
-      "• " + prefix + "autoreply slot1 on / off\n" +
-      "• " + prefix + "autoreply delay 5\n" +
-      "• " + prefix + "autoreply wait 10\n" +
-      "• " + prefix + "autoreply delete1\n" +
-      "• " + prefix + "autoreply dms / groups\n" +
-      "• " + prefix + "autoreply selecteddms / selectedgroups\n" +
-      "• " + prefix + "autoreply add [jid] / remove [jid] / chats"
+      "🤖 *AUTO REPLY SETTINGS*\\n" +
+      "Status: " + (data.enabled ? "ON" : "OFF") + "\\n" +
+      "Mode: " + modeLabel + "\\n" +
+      "Initial reply wait: " + (Number(data.initialDelaySeconds) || 0) + " sec\\n" +
+      "Between replies: " + (Number(data.delaySeconds) || 0) + " sec\\n\\n" +
+      schedule + "\\n\\n" +
+      (lines.length ? lines.join("\\n\\n") : "No slots configured.")
     );
   }
 
