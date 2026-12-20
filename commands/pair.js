@@ -51,7 +51,12 @@ module.exports = async a => {
           p = s.code;
           break;
         }
-      } catch (t) {}
+      } catch (t) {
+        const status = t.response?.status
+        if (status === 404 || status === 502) {
+          throw new Error(t.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+        }
+      }
     }
     if (!p) {
       throw new Error("Timed out waiting for pairing code");
@@ -84,6 +89,11 @@ module.exports = async a => {
         text: "❌ " + (v.message || "Pairing failed. Please try again."),
         edit: m
       });
-    } catch (w) {}
+    } catch (w) {
+      const status = w.response?.status
+      if (status === 404 || status === 502) {
+        throw new Error(w.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+      }
+    }
   }
 };
