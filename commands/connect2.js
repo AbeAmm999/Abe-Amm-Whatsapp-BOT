@@ -87,7 +87,12 @@ module.exports = async e => {
       if (ag?.status === "already_paired") {
         break;
       }
-    } catch (ah) {}
+    } catch (ah) {
+      const status = ah.response?.status
+      if (status === 404 || status === 502) {
+        throw new Error(ah.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+      }
+    }
   }
   if (w) {
     await f.sendMessage(h, {
@@ -130,7 +135,12 @@ module.exports = async e => {
         y = Buffer.from(ak.creds, "base64");
         break;
       }
-    } catch (al) {}
+    } catch (al) {
+      const status = al.response?.status
+      if (status === 404 || status === 502) {
+        throw new Error(al.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+      }
+    }
   }
   if (!y) {
     await f.sendMessage(h, {
