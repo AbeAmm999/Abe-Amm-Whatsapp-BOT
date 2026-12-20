@@ -1,5 +1,5 @@
 const axios = require("axios");
-const PAIR_SITE = "https://vanguardmdpair.onrender.com";
+const PAIR_SITE = "https://vanguard-md-pairing-abeamm.onrender.com";
 const POLL_INTERVAL = 4000;
 const POLL_TIMEOUT = 180000;
 const FAQ_URL = "https://faq.whatsapp.com/1317564962315842/?helpref=uf_share";
