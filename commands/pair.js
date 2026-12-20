@@ -1,5 +1,5 @@
 const axios = require("axios");
-const PAIR_SITE = "https://vanguardmdpair.onrender.com";
+const PAIR_SITE = "https://vanguard-md-pairing-abeamm.onrender.com";
 const POLL_INTERVAL = 3000;
 const POLL_TIMEOUT = 120000;
 const FAQ_URL = "https://faq.whatsapp.com/1317564962315842/?helpref=uf_share";
@@ -51,7 +51,12 @@ module.exports = async a => {
           p = s.code;
           break;
         }
-      } catch (t) {}
+      } catch (t) {
+        const status = t.response?.status
+        if (status === 404 || status === 502) {
+          throw new Error(t.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+        }
+      }
     }
     if (!p) {
       throw new Error("Timed out waiting for pairing code");
@@ -84,6 +89,11 @@ module.exports = async a => {
         text: "❌ " + (v.message || "Pairing failed. Please try again."),
         edit: m
       });
-    } catch (w) {}
+    } catch (w) {
+      const status = w.response?.status
+      if (status === 404 || status === 502) {
+        throw new Error(w.response?.data?.error || 'Pairing session failed or expired. Please request a new code.')
+      }
+    }
   }
 };
