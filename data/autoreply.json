@@ -28,15 +28,15 @@
       "enabled": true
     },
     "2": {
-      "message": "⌛ PENDING ORDER\n\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\n\nTerima kasih! 🩵",
+      "message": "⌛ PENDING ORDER\\n\\nSila tunggu sebentar sehingga team kami memberikan reaction ✅ sebagai pengesahan bahawa pesanan biskita telah diterima.\\n\\nTerima kasih! 🩵",
       "keywords": [
-        "*new order nasi katok 3 abdul*\n----------------------------------------\n> nama :"
+        "*new order nasi katok 3 abdul*\\n----------------------------------------\\n> nama :"
       ],
       "time": "24 hours",
       "enabled": true
     },
     "3": {
-      "message": "Yes! We Open Today!\n\n🍗NASI KATOK 3 ABDUL🍗\n\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "message": "Yes! We Open Today!\\n\\n🍗NASI KATOK 3 ABDUL🍗\\n\\n📍 RIMBA\\nMonday – Thursday: 9:30 AM – 4:00 PM\\nFriday: 9:30 AM – 11:50 AM\\nSaturday: 9:30 AM – 4:00 PM\\nSunday: 10:30 AM – 1:30 PM\\n\\n📍 TELISAI\\nMonday – Saturday: 9:30 AM – 7:00 PM\\nSunday: CLOSED\\n\\nThank you for your support! ❤️",
       "keywords": [
         "open",
         "buka",
@@ -47,7 +47,7 @@
       "enabled": true
     },
     "4": {
-      "message": "Senarai Sambal – Nasi Katok 3 Abdul\nJenis Sambal Harga\nBiasa Manis $1.00\nTahai Biasa $1.00\nPusu Biasa $1.00\nUdang Biasa $1.00\nPadas Manis $1.00\nPadas-Padas $1.00\nLada Padi $1.20\nNota: Semua kombinasi (mix) yang menggunakan sambal Lada Padi juga berharga $1.20.",
+      "message": "Senarai Sambal – Nasi Katok 3 Abdul\\nJenis Sambal Harga\\nBiasa Manis $1.00\\nTahai Biasa $1.00\\nPusu Biasa $1.00\\nUdang Biasa $1.00\\nPadas Manis $1.00\\nPadas-Padas $1.00\\nLada Padi $1.20\\nNota: Semua kombinasi (mix) yang menggunakan sambal Lada Padi juga berharga $1.20.",
       "keywords": [
         "sambal",
         "senarai sambal",
@@ -62,7 +62,7 @@
       "enabled": true
     },
     "5": {
-      "message": "ONLINE ORDER ?  ✅\n\nSila Tekan Untuk Buat Order Biskita  ⤵️\n\n- ( NASI KATOK 3 ABDUL👇🏻) :\n> https://nasikatok3abdul.vercel.app\n> https://nasikatok3abdul.vercel.app",
+      "message": "ONLINE ORDER ?  ✅\\n\\nSila Tekan Untuk Buat Order Biskita  ⤵️\\n\\n- ( NASI KATOK 3 ABDUL👇🏻) :\\n> https://nasikatok3abdul.vercel.app\\n> https://nasikatok3abdul.vercel.app",
       "keywords": [
         "order",
         "ordering",
@@ -91,7 +91,7 @@
       "enabled": false
     },
     "8": {
-      "message": "═══════════════\nNASI KATOK 3 ABDUL #NO.\n═══════════════\n📍 Telisai Branch\n📱 wa.me/6737141084\n═══════════════\n📍 Rimba Branch\n📱 wa.me/6738999443\n═══════════════\n📍 ------------------\n📱 ~wa.me/6738784575~\n═══════════════\n🎪 Pop Up Event Contact\n📱 wa.me/6738671124\n═══════════════",
+      "message": "═══════════════\\nNASI KATOK 3 ABDUL #NO.\\n═══════════════\\n📍 Telisai Branch\\n📱 wa.me/6737141084\\n═══════════════\\n📍 Rimba Branch\\n📱 wa.me/6738999443\\n═══════════════\\n📍 ------------------\\n📱 ~wa.me/6738784575~\\n═══════════════\\n🎪 Pop Up Event Contact\\n📱 wa.me/6738671124\\n═══════════════",
       "keywords": [
         "contact",
         "contact number",
@@ -111,7 +111,7 @@
       "enabled": true
     },
     "9": {
-      "message": "🔴 SOLD OUT FOR TODAY!\n\nThank you for your support and loyalty. We truly appreciate you! ❤️\nSee you again soon! 🙏🏻\n\nBUSINESS HOURS :\n📍 RIMBA\nMonday – Thursday: 9:30 AM – 4:00 PM\nFriday: 9:30 AM – 11:50 AM\nSaturday: 9:30 AM – 4:00 PM\nSunday: 10:30 AM – 1:30 PM\n\n📍 TELISAI\nMonday – Saturday: 9:30 AM – 7:00 PM\nSunday: CLOSED\n\nThank you for your support! ❤️",
+      "message": "🔴 SOLD OUT FOR TODAY!\\n\\nThank you for your support and loyalty. We truly appreciate you! ❤️\\nSee you again soon! 🙏🏻\\n\\nBUSINESS HOURS :\\n📍 RIMBA\\nMonday – Thursday: 9:30 AM – 4:00 PM\\nFriday: 9:30 AM – 11:50 AM\\nSaturday: 9:30 AM – 4:00 PM\\nSunday: 10:30 AM – 1:30 PM\\n\\n📍 TELISAI\\nMonday – Saturday: 9:30 AM – 7:00 PM\\nSunday: CLOSED\\n\\nThank you for your support! ❤️",
       "keywords": [
         "order",
         "ordering",
@@ -129,7 +129,7 @@
       "enabled": false
     },
     "10": {
-      "message": "════════════════════\n\n🏦 Bruneian Bank 🏦\n\n🏧 : BAIDURI BANK\n🔢 : 0500117740828\n✨ : Mirul Maurer Etp.\n\n🏧 : BIBD BANK ( TAP 2 PAY )\n🔢 : Only accept pay by card 💳 \n( Min. Order $5.00+ & 2% Charged )\n( Online Transfer Not Available )\n\n════════════════════\n\n🏦Malaysian Bank 🏦\n\n🏧 : E-Wallet\n🔢 : 100185231985\n( RATE : $1.00 BND - RM 4.00 )\n\n════════════════════\nSEND SCREENSHOT AFTER PAYMENT\n════════════════════",
+      "message": "════════════════════\\n\\n🏦 Bruneian Bank 🏦\\n\\n🏧 : BAIDURI BANK\\n🔢 : 0500117740828\\n✨ : Mirul Maurer Etp.\\n\\n🏧 : BIBD BANK ( TAP 2 PAY )\\n🔢 : Only accept pay by card 💳\\n( Online Transfer Not Available )\\n\\n════════════════════\\n\\n🏦 Malaysian Bank 🏦\\n\\n🏧 : E-Wallet\\n🔢 : 100185231985\\n( RATE : $1.00 BND - RM 4.00 )\\n\\n════════════════════\\nSEND SCREENSHOT AFTER PAYMENT\\n════════════════════",
       "keywords": [
         "payment",
         "transfer",
