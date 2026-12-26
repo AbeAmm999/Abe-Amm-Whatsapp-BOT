@@ -2,7 +2,7 @@
 
 const path = require('path');
 const { getSelection, setSelection, clearSelection, TTL } = require('../lib/stickeraudio/cache');
-const { MAX_SECONDS, downloadMedia, ttsBuffer, toOpus, stickerFromBuffer, addStickerExif } = require('../lib/stickeraudio/media');
+const { MAX_SECONDS, downloadMedia, getAvSyncTiming, ttsBuffer, toOpus, stickerFromBuffer, addStickerExif } = require('../lib/stickeraudio/media');
 const { sendSoundSticker } = require('../lib/stickeraudio/send');
 
 const VISUAL_TYPES = new Set(['image', 'video', 'sticker']);
@@ -164,7 +164,6 @@ module.exports = async function stickerAudio(ctx) {
     // picture and sound, reuse its single download instead of downloading twice.
     const visualPromise = downloadMedia(plan.visual.media, plan.visual.downloadType);
     let audioExt = 'bin';
-    let sourceSeconds = MAX_SECONDS;
     let audioInputPromise;
 
     if (plan.audio.source === 'tts') {
@@ -176,7 +175,6 @@ module.exports = async function stickerAudio(ctx) {
       audioExt = audioInfo.downloadType === 'document'
         ? (path.extname(audioInfo.media.fileName || '').slice(1) || 'bin')
         : audioInfo.downloadType === 'audio' ? 'ogg' : audioInfo.downloadType === 'video' ? 'mp4' : 'bin';
-      sourceSeconds = Number(audioInfo.media.seconds || audioInfo.media.duration || MAX_SECONDS);
       audioInputPromise = plan.audio.source === 'visual' && audioInfo === plan.visual
         ? visualPromise
         : downloadMedia(audioInfo.media, audioInfo.downloadType);
@@ -184,11 +182,14 @@ module.exports = async function stickerAudio(ctx) {
 
     const [visualBuffer, audioInput] = await Promise.all([visualPromise, audioInputPromise]);
 
-    // Encode audio first and use its measured duration for the visual stream.
-    // This keeps the animation timeline aligned with the actual Opus audio,
-    // rather than relying only on WhatsApp's rounded source duration metadata.
-    const audio = await toOpus(audioInput, audioExt, sourceSeconds);
-    const webpBuffer = await stickerFromBuffer(visualBuffer, plan.visual.type, audio.seconds);
+    // Correct timestamp offsets only when audio and picture come from the same video.
+    // Separate audio/TTS intentionally starts at zero with the selected visual.
+    const syncTiming = plan.audio.source === 'visual' && plan.visual.type === 'video'
+      ? await getAvSyncTiming(visualBuffer, 'mp4')
+      : { audioDelaySeconds: 0, videoDelaySeconds: 0 };
+    // Use the real media end (up to 60s), not rounded WhatsApp duration metadata.
+    const audio = await toOpus(audioInput, audioExt, MAX_SECONDS, syncTiming);
+    const webpBuffer = await stickerFromBuffer(visualBuffer, plan.visual.type, audio.seconds, syncTiming);
     const config = require('../config');
     const stickerBuffer = await addStickerExif(
       webpBuffer,
