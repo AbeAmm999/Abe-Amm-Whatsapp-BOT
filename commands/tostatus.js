@@ -47,9 +47,12 @@ module.exports = async a => {
   }
   const n = getAllContacts();
   let o = n.map(q => q.jid).filter(s => typeof s === "string" && /^\d+@s\.whatsapp\.net$/.test(s));
+  // Include the posting account in the Status audience as well as synced contacts.
+  // On linked-device sessions this helps WhatsApp sync the new Status to the
+  // owner's own Updates/Status view; the sender JID is not a normal contact entry.
   const p = d.user?.id?.replace(/:.*@/, "@") || d.user?.id;
-  if (p) {
-    o = o.filter(t => t !== p);
+  if (p && /^\d+@s\.whatsapp\.net$/.test(p) && !o.includes(p)) {
+    o.push(p);
   }
   if (o.length === 0) {
     return c("❌ No contacts synced yet. The bot will collect them automatically over time.");
