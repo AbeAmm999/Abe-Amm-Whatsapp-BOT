@@ -36,7 +36,7 @@ module.exports = async a => {
     command: k
   } = a;
   if (!i) {
-    return c("❌ Only sudo/owner can use this command!");
+    return c("❌");
   }
   const l = h.join(" ").trim();
   const m = f && Object.keys(f.message || {}).length > 0;
@@ -55,13 +55,13 @@ module.exports = async a => {
     o.push(p);
   }
   if (o.length === 0) {
-    return c("❌ No contacts synced yet. The bot will collect them automatically over time.");
+    return c("❌");
   }
   try {
     const u = f || e;
     const v = u.message || {};
     const w = Object.keys(v)[0] || "";
-    await c("⏳ Posting to status...");
+    await c("⏳");
     if (!f || !w) {
       const y = l || DEFAULT_CAPTION;
       await d.sendMessage(STATUS_JID, {
@@ -70,7 +70,7 @@ module.exports = async a => {
         broadcast: true,
         statusJidList: o
       });
-      return c("✅ Text status posted to " + o.length + " contacts!");
+      return c("✅");
     }
     if (w === "stickerMessage") {
       const z = v.stickerMessage;
@@ -105,9 +105,9 @@ module.exports = async a => {
           try {
             fs.unlinkSync(ah);
           } catch (ak) {}
-          return c("✅ Sticker converted to image & posted!");
+          return c("✅");
         } catch (al) {
-          return c("❌ Failed to convert static sticker: " + al.message);
+          return c("❌");
         }
       } else {
         fs.writeFileSync(ae, ac);
@@ -153,9 +153,9 @@ module.exports = async a => {
             broadcast: true,
             statusJidList: o
           });
-          return c("✅ Animated sticker converted to video & posted!");
+          return c("✅");
         } catch (ba) {
-          return c("❌ Failed to convert animated sticker: " + ba.message);
+          return c("❌");
         } finally {
           try {
             fs.unlinkSync(ae);
@@ -196,7 +196,7 @@ module.exports = async a => {
         broadcast: true,
         statusJidList: o
       });
-      return c("✅ Image status posted in original resolution (source quality preserved)!");
+      return c("✅");
     }
     if (/video/i.test(w)) {
       const bk = await downloadMediaMessage(u, "buffer", {}, {
@@ -217,7 +217,7 @@ module.exports = async a => {
         broadcast: true,
         statusJidList: o
       });
-      return c("✅ Video status posted in original resolution (source quality preserved)!");
+      return c("✅");
     }
     if (/audio|voice|ptt/i.test(w)) {
       const bo = await downloadMediaMessage(u, "buffer", {}, {
@@ -242,7 +242,7 @@ module.exports = async a => {
           fs.unlinkSync(bp);
         } catch (bq) {}
       }, 8000);
-      return c("✅ Voice status posted!");
+      return c("✅");
     }
     if (w === "conversation" || w === "extendedTextMessage") {
       let br = v.conversation || v.extendedTextMessage?.text || "";
@@ -253,7 +253,7 @@ module.exports = async a => {
         broadcast: true,
         statusJidList: o
       });
-      return c("✅ Text status posted (from quoted message) to " + o.length + " contacts!");
+      return c("✅");
     }
     const x = await downloadMediaMessage(u, "buffer", {}, {
       logger: require("pino")({
@@ -281,11 +281,11 @@ module.exports = async a => {
           fs.unlinkSync(bu);
         } catch (bv) {}
       }, 5000);
-      return c("✅ Media posted as document status.");
+      return c("✅");
     }
-    return c("❌ Unsupported media type for status.");
+    return c("❌");
   } catch (bw) {
     console.error("tostatus error:", bw);
-    return c("❌ Failed to post status: " + (bw.message || bw));
+    return c("❌");
   }
 };
