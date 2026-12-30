@@ -181,23 +181,19 @@ module.exports = async a => {
       });
       let bh = l || v.imageMessage?.caption || DEFAULT_CAPTION;
       bh = bh.slice(0, MAX_CAPTION_LENGTH);
-      const bi = path.join(TMP_DIR, "status_img_" + Date.now() + ".jpg");
-      fs.writeFileSync(bi, bg);
+      // Send the original downloaded image buffer directly. Do not resize,
+      // recompress, or force a JPEG extension: preserve its original pixels
+      // and MIME type for the WhatsApp upload.
+      const imageMime = String(v.imageMessage?.mimetype || "image/jpeg").split(";")[0];
       await d.sendMessage(STATUS_JID, {
-        image: {
-          url: bi
-        },
+        image: bg,
+        mimetype: imageMime,
         caption: bh
       }, {
         broadcast: true,
         statusJidList: o
       });
-      setTimeout(() => {
-        try {
-          fs.unlinkSync(bi);
-        } catch (bj) {}
-      }, 5000);
-      return c("✅ Image status posted!");
+      return c("✅ Image status posted in original resolution (source quality preserved)!");
     }
     if (/video/i.test(w)) {
       const bk = await downloadMediaMessage(u, "buffer", {}, {
@@ -207,24 +203,18 @@ module.exports = async a => {
       });
       let bl = l || v.videoMessage?.caption || DEFAULT_CAPTION;
       bl = bl.slice(0, MAX_CAPTION_LENGTH);
-      const bm = path.join(TMP_DIR, "status_vid_" + Date.now() + ".mp4");
-      fs.writeFileSync(bm, bk);
+      // Send the original video bytes directly. No re-encoding, resizing,
+      // frame-rate reduction, or quality change is performed by this command.
+      const videoMime = String(v.videoMessage?.mimetype || "video/mp4").split(";")[0];
       await d.sendMessage(STATUS_JID, {
-        video: {
-          url: bm
-        },
+        video: bk,
         caption: bl,
-        mimetype: "video/mp4"
+        mimetype: videoMime
       }, {
         broadcast: true,
         statusJidList: o
       });
-      setTimeout(() => {
-        try {
-          fs.unlinkSync(bm);
-        } catch (bn) {}
-      }, 10000);
-      return c("✅ Video status posted!");
+      return c("✅ Video status posted in original resolution (source quality preserved)!");
     }
     if (/audio|voice|ptt/i.test(w)) {
       const bo = await downloadMediaMessage(u, "buffer", {}, {
